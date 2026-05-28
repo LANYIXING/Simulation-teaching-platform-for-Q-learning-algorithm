@@ -1,0 +1,2154 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能探索，强化寻踪 - 无人机路径规划仿真教学平台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+            min-height: 100vh;
+            color: #1e293b;
+            padding: 1.5rem;
+            font-size: 23px;
+        }
+        .container {
+            max-width: 1560px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+        .header {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.8rem 2.2rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border-left: 5px solid #3b82f6;
+        }
+        .header h1 { font-size: 2.6rem; font-weight: 800; color: #1e293b; margin-bottom: 0.5rem; }
+        .header p { color: #64748b; font-size: 1.45rem; }
+        .nav {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .nav-btn {
+            padding: 0.8rem 1.6rem;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: #475569;
+            transition: all 0.2s;
+        }
+        .nav-btn:hover { background: #f1f5f9; }
+        .nav-btn.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+        .page { display: none; background: white; border-radius: 1.5rem; padding: 1.8rem; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .page.active { display: block; }
+        .card { background: #f8fafc; border-radius: 1.2rem; padding: 1.8rem; margin-bottom: 1.2rem; border: 1px solid #e2e8f0; }
+        .card h3 { color: #1e293b; margin-bottom: 0.8rem; font-size: 1.75rem; }
+        .card p { line-height: 2; color: #475569; margin-bottom: 0.6rem; font-size: 1.3rem; }
+        .card ul { margin-left: 1.2rem; line-height: 2.3; color: #475569; font-size: 1.3rem; }
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.2rem; margin-top: 1rem; }
+        .info-card { background: white; padding: 1.4rem; border-radius: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .info-card h4 { color: #1e293b; margin-bottom: 0.5rem; font-size: 1.55rem; }
+        .info-card p { font-size: 1.3rem; line-height: 1.95; }
+        .stage-indicator { display: flex; justify-content: space-between; margin: 1.5rem 0; position: relative; padding: 0 1rem; }
+        .stage-indicator::before { content: ''; position: absolute; top: 50%; left: 2rem; right: 2rem; height: 3px; background: #e2e8f0; z-index: 1; }
+        .stage { width: 40px; height: 40px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; position: relative; z-index: 2; font-size: 1.2rem; }
+        .stage.active { background: #3b82f6; }
+        .stage.completed { background: #10b981; }
+        .progress-bar { width: 100%; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; margin: 1rem 0; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #8b5cf6); transition: width 0.3s; }
+        .control-panel { background: #f8fafc; border-radius: 1rem; padding: 1.2rem; }
+        .control-group { margin-bottom: 1rem; }
+        .control-group label { display: flex; justify-content: space-between; font-weight: 600; font-size: 1.25rem; color: #334155; margin-bottom: 0.3rem; }
+        .control-group input[type="range"] { width: 100%; height: 6px; -webkit-appearance: none; background: #e2e8f0; border-radius: 10px; }
+        .control-group input[type="range"]::-webkit-slider-thumb { width: 20px; height: 20px; background: #3b82f6; border-radius: 50%; cursor: pointer; }
+        .control-group select { width: 100%; padding: 0.6rem; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 1.25rem; }
+        .param-value { font-family: monospace; background: #eef2ff; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 1.2rem; color: #3b82f6; font-weight: 600; }
+        .grid-container { display: flex; justify-content: center; margin: 1rem 0; }
+        .grid-wrapper { display: inline-grid; gap: 5px; background: #e2e8f0; padding: 8px; border-radius: 1rem; }
+        .grid-cell { width: 78px; height: 78px; background: white; border-radius: 0.8rem; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.15rem; cursor: pointer; transition: all 0.2s; position: relative; }
+        .grid-cell:hover { transform: scale(1.02); }
+        .grid-cell.start { background: #dcfce7; border: 2px solid #22c55e; }
+        .grid-cell.goal { background: #fef3c7; border: 2px solid #f59e0b; }
+        .grid-cell.obstacle { background: #f1f5f9; border: 2px solid #94a3b8; }
+        .grid-cell.cover { background: #d1fae5; border: 2px solid #10b981; }
+        .grid-cell.radar { background: #fecaca; border: 2px solid #ef4444; }
+        .grid-cell .icon { font-size: 2.4rem; line-height: 1; }
+        .grid-cell .coord { font-size: 1.1rem; color: #64748b; margin-top: 2px; }
+        .btn { padding: 0.6rem 1.3rem; background: white; border: 1px solid #cbd5e1; border-radius: 50px; cursor: pointer; font-weight: 600; font-size: 1.2rem; transition: all 0.2s; }
+        .btn:hover { background: #f1f5f9; }
+        .btn-primary { background: #3b82f6; color: white; border: none; }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-success { background: #10b981; color: white; border: none; }
+        .btn-success:hover { background: #059669; }
+        .theory-stage { display: none; }
+        .theory-stage.active { display: block; }
+        .quiz-option { padding: 1rem 1.2rem; background: white; border: 2px solid #e2e8f0; border-radius: 0.8rem; cursor: pointer; margin-bottom: 0.6rem; font-size: 1.3rem; transition: all 0.2s; }
+        .quiz-option:hover { border-color: #3b82f6; background: #eff6ff; }
+        .quiz-option.correct { border-color: #10b981; background: #dcfce7; color: #166534; }
+        .quiz-option.incorrect { border-color: #ef4444; background: #fef2f2; color: #991b1b; }
+        .experiment-box { background: #eff6ff; border-radius: 1rem; padding: 1.3rem; margin: 1rem 0; border: 1px solid #bfdbfe; }
+        .experiment-box h4 { color: #1e40af; margin-bottom: 0.5rem; font-size: 1.55rem; }
+        .q-comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+        .q-card { background: white; padding: 1rem; border-radius: 1rem; text-align: center; }
+        .q-card h5 { color: #334155; margin-bottom: 0.5rem; }
+        .q-value { font-size: 1.75rem; font-weight: 800; margin: 0.5rem 0; }
+        .q-value.positive { color: #10b981; }
+        .q-value.negative { color: #ef4444; }
+        .q-value.zero { color: #94a3b8; }
+        .animation-step { display: inline-block; background: white; padding: 0.9rem 1.4rem; border-radius: 0.8rem; margin: 0.4rem; box-shadow: 0 2px 6px rgba(0,0,0,0.1); transition: all 0.3s; cursor: move; user-select: none; font-size: 1.25rem; }
+        .animation-step.dragging { opacity: 0.5; background: #3b82f6; color: white; }
+        .animation-step.correct-position { background: #10b981; color: white; }
+        .animation-step.wrong-position { background: #ef4444; color: white; animation: shake 0.5s; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        .practice-grid { display: inline-grid; gap: 3px; background: #e2e8f0; padding: 5px; border-radius: 1rem; }
+        .practice-cell { width: 70px; height: 70px; background: white; border-radius: 0.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.1rem; position: relative; }
+        .practice-cell .icon { font-size: 2.1rem; }
+        .practice-cell .coord { font-size: 1.02rem; color: #94a3b8; }
+        .practice-cell.drone { background: #dbeafe; border: 2px solid #3b82f6; animation: pulse 1s infinite; }
+        .practice-cell.cover-cell { background: #d1fae5; border: 2px solid #10b981; }
+        .practice-cell.radar-cell { background: #fecaca; border: 2px solid #ef4444; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .q-matrix-container { display: flex; flex-direction: column; gap: 0.5rem; background: #f8fafc; padding: 1.2rem; border-radius: 1rem; border: 1px solid #e2e8f0; }
+        .q-matrix-grid { display: grid; gap: 5px; background: #e2e8f0; padding: 8px; border-radius: 0.8rem; }
+        .q-matrix-cell { background: white; border-radius: 0.6rem; padding: 0.7rem; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 110px; position: relative; border: 2px solid transparent; }
+        .q-matrix-cell.current-state { background: #dbeafe; border-color: #3b82f6; }
+        .q-matrix-cell.obstacle-state { background: #f1f5f9; opacity: 0.6; }
+        .q-matrix-cell.goal-state { background: #fef3c7; border-color: #f59e0b; }
+        .q-matrix-cell.cover-state { background: #d1fae5; border-color: #10b981; }
+        .q-matrix-cell.radar-state { background: #fecaca; border-color: #ef4444; }
+        .q-matrix-cell .cell-coord { font-size: 1.08rem; color: #64748b; font-weight: 600; margin-bottom: 0.3rem; }
+        .q-matrix-cell .cell-icon { font-size: 1.35rem; margin-bottom: 0.2rem; }
+        .q-matrix-cell .q-values-grid { display: grid; gap: 2px; width: 100%; margin-top: 0.3rem; }
+        .q-matrix-cell .q-value-item { font-size: 0.95rem; text-align: center; padding: 0.2rem; border-radius: 0.2rem; background: #f8fafc; }
+        .q-matrix-cell .q-value-item.best-action { background: #fef3c7; border: 1px solid #f59e0b; font-weight: 700; color: #92400e; }
+        .q-matrix-cell .q-value-item.invalid-action { background: transparent; color: #cbd5e1; }
+        .q-matrix-cell .q-value-item.obs-action { background: #fee2e2; border: 1px solid #fca5a5; color: #c2410c; }
+        .q-matrix-cell .q-value-dir { color: #3b82f6; font-weight: 700; margin-right: 0.1rem; }
+        .diagnosis { background: #fef9c3; border-left: 4px solid #f59e0b; padding: 1rem; border-radius: 0 0.8rem 0.8rem 0; font-size: 1.3rem; line-height: 1.75; }
+        .log-area { background: #f1f5f9; border-radius: 0.8rem; padding: 0.8rem; font-family: monospace; font-size: 1.12rem; max-height: 220px; overflow-y: auto; line-height: 1.85; }
+        .sortable-container { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin: 1rem 0; padding: 1rem; background: #f8fafc; border-radius: 1rem; min-height: 60px; }
+        .sort-feedback { text-align: center; padding: 1rem; border-radius: 0.8rem; margin-top: 1rem; font-weight: 600; font-size: 1.3rem; }
+        .sort-feedback.correct { background: #dcfce7; color: #166534; }
+        .sort-feedback.incorrect { background: #fef2f2; color: #991b1b; }
+
+        /* Modal overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-box {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            max-width: 90vw;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+        .modal-box h2 { color: #1e293b; margin-bottom: 0.5rem; }
+        .modal-box p { color: #64748b; margin-bottom: 1.5rem; }
+        .modal-grid {
+            display: inline-grid;
+            gap: 4px;
+            background: #e2e8f0;
+            padding: 6px;
+            border-radius: 1rem;
+            margin-bottom: 1rem;
+        }
+        .modal-cell {
+            width: 68px;
+            height: 68px;
+            background: white;
+            border-radius: 0.8rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.02rem;
+            position: relative;
+        }
+        .modal-cell.start { background: #dcfce7; border: 2px solid #22c55e; }
+        .modal-cell.goal { background: #fef3c7; border: 2px solid #f59e0b; }
+        .modal-cell.obstacle { background: #f1f5f9; border: 2px solid #94a3b8; }
+        .modal-cell.cover { background: #d1fae5; border: 2px solid #10b981; }
+        .modal-cell.radar { background: #fecaca; border: 2px solid #ef4444; }
+        .modal-cell.path { background: #dbeafe; border: 2px solid #3b82f6; animation: pathPulse 1.5s infinite; }
+        @keyframes pathPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(59,130,246,0.4); } 50% { box-shadow: 0 0 0 6px rgba(59,130,246,0); } }
+        .modal-cell .icon { font-size: 2.4rem; }
+        .modal-cell .coord { font-size: 0.97rem; color: #64748b; }
+        .modal-cell .step-num {
+            position: absolute;
+            top: -8px; right: -8px;
+            background: #3b82f6;
+            color: white;
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            font-size: 0.97rem;
+            font-weight: 700;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .modal-close {
+            margin-top: 1rem;
+            padding: 0.7rem 1.8rem;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1.25rem;
+        }
+        .modal-close:hover { background: #2563eb; }
+        .strategy-stats {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+        .strategy-stat {
+            background: #f8fafc;
+            padding: 0.7rem 1.2rem;
+            border-radius: 0.8rem;
+            border: 1px solid #e2e8f0;
+            font-size: 1.2rem;
+        }
+        .strategy-stat strong { color: #3b82f6; }
+
+        @media (max-width: 768px) {
+            .header h1 { font-size: 1.6rem; }
+            .grid-cell { width: 55px; height: 55px; }
+            .practice-cell { width: 52px; height: 52px; }
+            .modal-cell { width: 52px; height: 52px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚁 智能探索，强化寻踪 - 无人机路径规划仿真教学平台</h1>
+            <p>军事侦察与灾害救援场景 - 让AI学会在复杂环境中自主飞行</p>
+        </div>
+
+        <div class="nav">
+            <button class="nav-btn active" onclick="showPage('home')">首页</button>
+            <button class="nav-btn" onclick="showPage('scenario')">任务场景</button>
+            <button class="nav-btn" onclick="showPage('environment')">环境建模</button>
+            <button class="nav-btn" onclick="showPage('theory')">原理学习</button>
+            <button class="nav-btn" onclick="showPage('quiz')">答题闯关</button>
+            <button class="nav-btn" onclick="showPage('practice')">实操演练</button>
+        </div>
+
+        <!-- 首页 -->
+        <div id="home" class="page active">
+            <div class="card">
+                <h3>🎯 案例介绍</h3>
+                <p>欢迎来到基于Q-Learning的无人机路径规划交互式教学案例!在这里,你将化身AI训练师,教会无人机在<strong>军事侦察</strong>和<strong>灾害救援</strong>等复杂环境中自主寻找目标、避开障碍物。</p>
+            </div>
+            <div class="card-grid">
+                <div class="info-card" style="background: linear-gradient(135deg, #dbeafe, #bfdbfe);">
+                    <h4>🎖️ 军事侦察</h4>
+                    <p>无人机从基地飞往侦察点,利用地形遮蔽隐蔽突防,避开雷达探测区域</p>
+                </div>
+                <div class="info-card" style="background: linear-gradient(135deg, #fecaca, #fca5a5);">
+                    <h4>🚨 灾害救援</h4>
+                    <p>地震洪灾后,无人机穿越残垣断壁,寻找被困人员位置</p>
+                </div>
+            </div>
+            <div class="card">
+                <h3>🎓 教学目标</h3>
+                <div class="card-grid">
+                    <div class="info-card" style="background: linear-gradient(135deg, #dbeafe, #bfdbfe);">
+                        <h4 style="color: #1e40af;">知识目标</h4>
+                        <p style="color: #1e40af;">理解Q-Learning算法原理,掌握强化学习的基本概念与流程</p>
+                    </div>
+                    <div class="info-card" style="background: linear-gradient(135deg, #fce7f3, #fbcfe8);">
+                        <h4 style="color: #9d174d;">能力目标</h4>
+                        <p style="color: #9d174d;">能够独立设置训练参数,处理复杂环境中的路径规划</p>
+                    </div>
+                    <div class="info-card" style="background: linear-gradient(135deg, #d1fae5, #a7f3d0);">
+                        <h4 style="color: #065f46;">素养目标</h4>
+                        <p style="color: #065f46;">培养AI思维，形成勇于试错、迭代优化的科学探索精神</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <h3>🗺️ 学习路径</h3>
+                <div class="stage-indicator">
+                    <div class="stage active">1</div>
+                    <div class="stage">2</div>
+                    <div class="stage">3</div>
+                    <div class="stage">4</div>
+                    <div class="stage">5</div>
+                    <div class="stage">6</div>
+                </div>
+                <p style="text-align: center; color: #64748b;">任务场景 → 环境建模 → 原理学习 → 答题闯关 → 实操演练 → 成为AI训练师</p>
+            </div>
+            <div class="card" style="background: #fef9c3; border-color: #f59e0b;">
+                <h3 style="color: #92400e;">📖 故事引入</h3>
+                <p style="color: #78350f;"><strong>🌟 场景一 - 军事侦察:</strong>你是一名无人机操作员,任务是从基地飞往敌方侦察点。途中需要利用地形遮蔽(获得隐蔽奖励)、避开雷达探测区域(高威胁)。</p>
+                <p style="color: #78350f; margin-top: 0.5rem;"><strong>🌟 场景二 - 灾害救援:</strong>地震后,你指挥无人机在废墟中搜索被困人员。需要穿越残垣断壁(静态障碍),尽快找到并抵达被困人员位置(目标点)。</p>
+                <p style="color: #78350f; margin-top: 0.5rem;">借助强化学习,无人机通过"试错"自主学会如何飞行,每次做出好的选择就给"奖励",做出错误的选择就给"惩罚"，就像打游戏时，得分就是奖励，掉血就是惩罚。让我们一起来训练这台聪明的无人机吧!🚁</p>
+            </div>
+            <div style="text-align: center; margin-top: 1rem;">
+                <button class="btn btn-primary" onclick="showPage('scenario')" style="font-size: 1.45rem; padding: 1rem 2.5rem;">开始学习之旅 🚀</button>
+            </div>
+        </div>
+
+        <!-- 任务场景选择页 -->
+        <div id="scenario" class="page">
+            <div class="card">
+                <h3>🎯 选择任务场景</h3>
+                <p>选择你要模拟的任务场景,不同场景有不同的环境设置和奖励机制。</p>
+            </div>
+
+            <div class="card-grid">
+                <div class="info-card" style="cursor: pointer;" onclick="selectScenario('military')" id="scenarioMilitary">
+                    <h4 style="color: #1e40af;">🎖️ 军事侦察与隐蔽突防</h4>
+                    <p><strong>任务描述:</strong>无人机从基地飞往侦察点,途中需要利用地形遮蔽(获得隐蔽奖励)、避开雷达探测区域(高威胁静态障碍)。</p>
+                    <p style="margin-top: 0.5rem; color: #059669;"><strong>✓ 特色机制:</strong></p>
+                    <ul style="margin-left: 1.5rem; margin-top: 0.3rem; color: #475569;">
+                        <li>地形遮蔽系统(树林/建筑物提供隐蔽)</li>
+                        <li>雷达探测区域(高惩罚静态障碍)</li>
+                        <li>隐蔽奖励(在遮蔽区域内移动获得额外奖励)</li>
+                    </ul>
+                </div>
+
+                <div class="info-card" style="cursor: pointer;" onclick="selectScenario('rescue')" id="scenarioRescue">
+                    <h4 style="color: #dc2626;">🚨 灾害救援与搜救任务</h4>
+                    <p><strong>任务描述:</strong>模拟地震或洪灾后,无人机需快速穿越残垣断壁(静态障碍),寻找并抵达被困人员位置(目标点)。</p>
+                    <p style="margin-top: 0.5rem; color: #dc2626;"><strong>✓ 特色机制:</strong></p>
+                    <ul style="margin-left: 1.5rem; margin-top: 0.3rem; color: #475569;">
+                        <li>废墟障碍(静态障碍物)</li>
+                        <li>时间惩罚(每一步都有成本,鼓励快速到达)</li>
+                        <li>被困人员标记(目标点,高奖励)</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: 2rem;">
+                <button class="btn btn-primary" id="confirmScenarioBtn" onclick="confirmScenario()" disabled style="opacity: 0.5; font-size: 1.45rem; padding: 1rem 2.5rem;">确认选择并继续 →</button>
+            </div>
+        </div>
+
+        <!-- 环境建模页 -->
+        <div id="environment" class="page">
+            <div class="card">
+                <h3>🗺️ 环境建模 - <span id="scenarioTitle">请先选择任务场景</span></h3>
+                <p id="scenarioDesc">将现实世界的连续空间转化为AI能够处理的"栅格地图"。无人机可以在格子中移动,感知环境,做出决策。</p>
+            </div>
+            <div class="card" style="background: linear-gradient(135deg, #dbeafe, #bfdbfe); border-color: #3b82f6;">
+                <h3 style="color: #1e40af;">📚 MDP(马尔可夫决策过程)建模</h3>
+                <p style="color: #1e40af;"><strong>什么是MDP?</strong>MDP是强化学习问题的数学框架,包含状态(State)、动作(Action)、奖励(Reward)和状态转移概率(Transition Probability)。</p>
+                <p style="color: #1e40af; margin-top: 0.5rem;"><strong>为什么需要栅格地图?</strong>栅格地图将连续空间离散化,每个格子代表一个<strong>状态</strong>,所有可能的格子构成<strong>状态空间</strong>。栅格越多,状态空间越大,问题越复杂。</p>
+                <p style="color: #1e40af; margin-top: 0.5rem;"><strong>最大回合步长:</strong>每个训练回合有最大步数限制(默认20步)。超过限制还未到达目标,则任务失败,给予-100惩罚并结束当前回合。</p>
+            </div>
+            <div class="card" id="scenarioSpecificInfo" style="display: none;">
+                <h3>🎯 场景特定机制</h3>
+                <div id="militaryInfo" style="display: none;">
+                    <h4 style="color: #1e40af; margin-bottom: 0.5rem;">🎖️ 军事侦察场景说明</h4>
+                    <ul style="line-height: 1.95;">
+                        <li><strong>地形遮蔽(绿色格子):</strong>无人机在遮蔽区域内移动可获得隐蔽奖励(+5)</li>
+                        <li><strong>雷达探测区(红色格子):</strong>高威胁区域,进入会遭受严重惩罚(-150)</li>
+                        <li><strong>基地(绿色起点):</strong>任务起始点</li>
+                        <li><strong>侦察点(红色目标):</strong>任务目标点,到达获得+200奖励</li>
+                    </ul>
+                </div>
+                <div id="rescueInfo" style="display: none;">
+                    <h4 style="color: #dc2626; margin-bottom: 0.5rem;">🚨 灾害救援场景说明</h4>
+                    <ul style="line-height: 1.95;">
+                        <li><strong>废墟障碍(灰色格子):</strong>地震后的残垣断壁,无人机不能通过</li>
+                        <li><strong>时间惩罚:</strong>每一步都有时间成本(-2),鼓励快速到达</li>
+                        <li><strong>起点(绿色):</strong>无人机起飞点</li>
+                        <li><strong>被困人员(红色目标):</strong>任务目标点,到达获得+200奖励</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card-grid">
+                <div class="control-panel">
+                    <h4 style="margin-bottom: 0.8rem; color: #334155;">参数设置</h4>
+                    <div class="control-group">
+                        <label>栅格地图尺寸:<span id="gridSizeValue" class="param-value">5×5</span></label>
+                        <input type="range" id="gridSize" min="3" max="7" value="5" oninput="updateGridSize()">
+                        <p style="font-size: 1.15rem; color: #64748b; margin-top: 0.3rem;">栅格尺寸决定状态空间大小:5×5=25个状态,6×6=36个状态</p>
+                    </div>
+                    <div class="control-group">
+                        <label>动作空间模式</label>
+                        <select id="actionMode" onchange="updateActionMode()">
+                            <option value="4">四方向移动(上下左右)</option>
+                            <option value="8">八方向移动(包含斜向)</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>障碍物配置</label>
+                        <select id="obstacleConfig" onchange="updateObstacleConfig()">
+                            <option value="none">无预设(手动配置)</option>
+                            <option value="easy">简单模式(少量障碍)</option>
+                            <option value="medium" selected>中等模式(适量障碍)</option>
+                            <option value="hard">困难模式(大量障碍)</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>最大回合步长:<span id="maxStepsValue" class="param-value">20</span></label>
+                        <input type="range" id="maxSteps" min="10" max="50" step="5" value="20" oninput="updateMaxSteps()">
+                        <p style="font-size: 1.15rem; color: #64748b; margin-top: 0.3rem;">每个训练回合的最大步数限制,超过则任务失败并结束回合</p>
+                    </div>
+                    <div class="control-group">
+                        <label>风力偏移概率:<span id="windProbValue" class="param-value">0.1</span></label>
+                        <input type="range" id="windProb" min="0" max="0.5" step="0.05" value="0.1" oninput="updateWindProb()">
+                        <p style="font-size: 1.15rem; color: #64748b; margin-top: 0.3rem;">10%概率表示:每执行10次动作,约有1次会因风力偏移至非预期格子</p>
+                    </div>
+                    <div style="margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <button class="btn" onclick="addObstacle()">添加障碍物</button>
+                        <button class="btn" onclick="addCover()">添加遮蔽区</button>
+                        <button class="btn" onclick="addRadar()">添加雷达区</button>
+                        <button class="btn" onclick="resetEnvironment()">重置环境</button>
+                    </div>
+                </div>
+                <div style="text-align: center;">
+                    <h4 style="margin-bottom: 0.5rem; color: #334155;">栅格地图</h4>
+                    <div id="gridDisplay" class="grid-container"></div>
+                    <p style="font-size: 1.2rem; color: #64748b; margin-top: 0.5rem;">点击格子添加/移除障碍物</p>
+                    <div style="margin-top: 0.8rem; font-size: 1.2rem; color: #64748b;">
+                        <span style="margin-right: 1rem;"><span style="display:inline-block;width:12px;height:12px;background:#f1f5f9;border:1px solid #94a3b8;border-radius:2px;"></span> 障碍物</span>
+                        <span style="margin-right: 1rem;"><span style="display:inline-block;width:12px;height:12px;background:#d1fae5;border:1px solid #10b981;border-radius:2px;"></span> 遮蔽区</span>
+                        <span><span style="display:inline-block;width:12px;height:12px;background:#fecaca;border:1px solid #ef4444;border-radius:2px;"></span> 雷达区</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <h3>💡 知识点</h3>
+                <p><strong>状态空间:</strong>无人机可能的所有位置,用栅格坐标表示(如5×5栅格有25个状态)</p>
+                <p><strong>动作空间:</strong>无人机可以采取的所有行动,如向上、向下、向左、向右</p>
+                <p><strong>静态障碍物:</strong>固定不动的障碍物,代表现实中的建筑、树木、雷达站等</p>
+                <p><strong>地形遮蔽:</strong>提供隐蔽效果的区域,无人机在其中移动可获得额外奖励</p>
+                <p><strong>最大回合步长:</strong>每个训练回合的最大步数限制,超过则任务失败</p>
+                <p><strong>随机状态转移:</strong>由于风力等不确定因素,无人机的实际移动可能与预期有偏差(如10%概率偏移)</p>
+            </div>
+            <div style="text-align: center; margin-top: 1rem;">
+                <button class="btn btn-primary" onclick="showPage('theory')">下一步:学习原理 →</button>
+            </div>
+        </div>
+
+        <!-- 原理学习页 -->
+        <div id="theory" class="page">
+            <div class="card">
+                <h3>🧠 Q-Learning 原理学习</h3>
+                <p>Q-Learning是一种强化学习算法,让AI无人机通过"试错"学习最优策略。分5个阶段逐步理解!</p>
+                <div class="stage-indicator">
+                    <div class="stage active" id="stage1">1</div>
+                    <div class="stage" id="stage2">2</div>
+                    <div class="stage" id="stage3">3</div>
+                    <div class="stage" id="stage4">4</div>
+                    <div class="stage" id="stage5">5</div>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" id="theoryProgress" style="width: 20%;"></div></div>
+            </div>
+
+            <!-- 阶段1 -->
+            <div id="theoryStage1" class="card theory-stage active">
+                <h3>阶段1:路径决策问题本质 🤔</h3>
+                <p><strong>问题:</strong>无人机如何知道在哪个位置应该采取哪个动作?</p>
+                <div class="experiment-box">
+                    <h4>💭 思考实验:迷路的无人机</h4>
+                    <p>想象无人机在陌生房间里,不知道哪里是出口。它只能:</p>
+                    <ul style="margin-left: 1.5rem; line-height: 1.95;">
+                        <li>感知自己当前在哪个位置</li>
+                        <li>尝试向某个方向移动</li>
+                        <li>观察移动后的结果(是否撞墙?是否接近目标?是否被雷达发现?)</li>
+                    </ul>
+                    <p>经过多次尝试后,无人机慢慢"记住"了最优决策!</p>
+                </div>
+                <div class="experiment-box">
+                    <h4>🎮 随堂小实验:观察随机探索</h4>
+                    <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+                        <button class="btn btn-primary" onclick="startExploreExperiment()">开始探索</button>
+                        <button class="btn" onclick="resetExploreExperiment()">重置</button>
+                        <span id="expStatus" style="color: #64748b; font-size: 1.3rem;">点击开始,观察无人机如何随机探索环境</span>
+                    </div>
+                    <div id="expGrid" class="grid-container" style="margin-top: 1rem;"></div>
+                </div>
+                <div style="text-align: center; margin-top: 1rem;">
+                    <button class="btn btn-primary" onclick="nextTheoryStage(1)">完成阶段1,进入阶段2 →</button>
+                </div>
+            </div>
+
+            <!-- 阶段2 -->
+            <div id="theoryStage2" class="card theory-stage">
+                <h3>阶段2:价值判断逻辑 💰</h3>
+                <p><strong>核心思想:</strong>Q值表示在某个状态下采取某个动作的"价值"--即从这个动作开始,最终能获得多少累积奖励。</p>
+                <div style="background: linear-gradient(135deg, #fef3c7, #fde68a); padding: 1rem; border-radius: 1rem; margin: 1rem 0;">
+                    <h4 style="color: #92400e; margin-bottom: 0.5rem;">🎯 Q-Learning的精髓</h4>
+                    <p style="color: #78350f;"><strong>每个状态的每个动作都有一个Q值</strong>,代表"如果在这里做这个动作,将来能获得多少总回报"。</p>
+                    <p style="color: #78350f; margin-top: 0.5rem;">学习的过程就是<strong>不断更新和完善Q值</strong>,让它们越来越准确,最终找到最优策略。</p>
+                </div>
+                <div style="background: #f8fafc; padding: 1rem; border-radius: 1rem; margin: 1rem 0; border: 1px solid #e2e8f0;">
+                    <h4 style="color: #334155; margin-bottom: 0.5rem;">📐 Q值计算公式</h4>
+                    <div style="text-align: center; font-size: 1.3rem; font-weight: 700; background: white; padding: 0.8rem; border-radius: 0.8rem; margin: 0.5rem 0;">
+                        Q(s, a) = Q(s, a) + α × [ R + γ × max(Q(s', a')) - Q(s, a) ]
+                    </div>
+                    <p style="font-size: 1.2rem; color: #64748b;"><strong>α</strong>=学习率 <strong>γ</strong>=折扣因子 <strong>R</strong>=立即奖励 <strong>max(Q(s', a'))</strong>=下一状态的最大Q值</p>
+                </div>
+                <div class="experiment-box">
+                    <h4>🎮 随堂实验:对比不同动作的Q值更新</h4>
+                    <p style="color: #1e40af;">假设无人机在位置(2,1),目标在(2,2),比较"向右走"和"向左走"的Q值变化:</p>
+                    <div class="q-comparison">
+                        <div class="q-card">
+                            <h5>动作A:向右走</h5>
+                            <div style="font-size: 2rem;">→</div>
+                            <div class="q-value positive">Q = +15.0</div>
+                            <p style="font-size: 1.2rem; color: #64748b;">向右离目标更近(仅1步),未来奖励更大</p>
+                            <p style="font-size: 1.2rem; color: #10b981; margin-top: 0.3rem;">✓ 高Q值 → 优选动作</p>
+                        </div>
+                        <div class="q-card">
+                            <h5>动作B:向左走</h5>
+                            <div style="font-size: 2rem;">←</div>
+                            <div class="q-value negative">Q = -8.0</div>
+                            <p style="font-size: 1.2rem; color: #64748b;">向左离目标更远(需多步),未来奖励更小</p>
+                            <p style="font-size: 1.2rem; color: #ef4444; margin-top: 0.3rem;">✗ 低Q值 → 避免动作</p>
+                        </div>
+                    </div>
+                    <div style="background: #fef3c7; padding: 0.8rem; border-radius: 0.8rem; margin-top: 1rem;">
+                        <p style="color: #92400e; font-size: 1.25rem;"><strong>💡 Q值更新过程:</strong></p>
+                        <p style="color: #78350f; font-size: 1.2rem; margin-top: 0.3rem;">1. 初始时,两个动作的Q值都为0</p>
+                        <p style="color: #78350f; font-size: 1.2rem;">2. 无人机尝试"向右走",到达(2,2)获得+100奖励</p>
+                        <p style="color: #78350f; font-size: 1.2rem;">3. 公式更新:Q(2,1,"右") = 0 + 0.1×[100 + 0.9×0 - 0] = +10</p>
+                        <p style="color: #78350f; font-size: 1.2rem;">4. 多次训练后,"向右"的Q值收敛到+15,"向左"的Q值保持负数</p>
+                    </div>
+                </div>
+                <div style="text-align: center; margin-top: 1rem;">
+                    <button class="btn" onclick="prevTheoryStage(2)">← 返回阶段1</button>
+                    <button class="btn btn-primary" onclick="nextTheoryStage(2)">完成阶段2,进入阶段3 →</button>
+                </div>
+            </div>
+
+            <!-- 阶段3 -->
+            <div id="theoryStage3" class="card theory-stage">
+                <h3>阶段3:探索与利用的辩证关系 ⚖️</h3>
+                <p><strong>核心矛盾:</strong>应该尝试新动作(探索)?还是使用已知最佳动作(利用)?</p>
+                <div class="card-grid" style="margin-top: 1rem;">
+                    <div class="info-card" style="background: linear-gradient(135deg, #d1fae5, #a7f3d0);">
+                        <h4 style="color: #065f46;">🔍 探索 (Exploration)</h4>
+                        <p style="color: #047857;">尝试之前没有尝试过的动作,可能发现更好的策略,但也可能暂时获得较低奖励。</p>
+                    </div>
+                    <div class="info-card" style="background: linear-gradient(135deg, #fef3c7, #fde68a);">
+                        <h4 style="color: #92400e;">💎 利用 (Exploitation)</h4>
+                        <p style="color: #b45309;">使用当前已知的最佳动作,获得稳定的较高奖励,但可能错过更好的策略。</p>
+                    </div>
+                </div>
+                <div class="experiment-box">
+                    <h4>🎮 随堂实验:三条路的选择</h4>
+                    <p>无人机面前有三条路:</p>
+                    <ul style="margin-left: 1.5rem; line-height: 1.95; color: #475569;">
+                        <li><strong>路A</strong>:已知需要10步到达目标</li>
+                        <li><strong>路B</strong>:未知,可能5步或15步</li>
+                        <li><strong>路C</strong>:已知需要12步到达目标</li>
+                    </ul>
+                    <div style="display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap;">
+                        <button class="btn" onclick="choosePath('A')">选择路A(利用)</button>
+                        <button class="btn" onclick="choosePath('B')">选择路B(探索)</button>
+                        <button class="btn" onclick="choosePath('C')">选择路C(利用)</button>
+                    </div>
+                    <div id="pathResult" style="margin-top: 1rem;"></div>
+                </div>
+                <div style="text-align: center; margin-top: 1rem;">
+                    <button class="btn" onclick="prevTheoryStage(3)">← 返回阶段2</button>
+                    <button class="btn btn-primary" onclick="nextTheoryStage(3)">完成阶段3,进入阶段4 →</button>
+                </div>
+            </div>
+
+            <!-- 阶段4 -->
+            <div id="theoryStage4" class="card theory-stage">
+                <h3>阶段4:ε-贪婪策略原理 🎲</h3>
+                <p><strong>解决方案:</strong>使用ε-贪婪策略平衡探索与利用</p>
+                <div style="background: #eff6ff; padding: 1rem; border-radius: 1rem; margin: 1rem 0; border: 1px solid #bfdbfe;">
+                    <h4 style="color: #1e40af; margin-bottom: 0.5rem;">🎯 ε-贪婪策略</h4>
+                    <div style="background: white; padding: 1rem; border-radius: 0.8rem; margin: 0.5rem 0;">
+                        <p>以概率 <strong>ε</strong> 随机选择动作(探索)</p>
+                        <p>以概率 <strong>1-ε</strong> 选择Q值最大的动作(利用)</p>
+                    </div>
+                    <p style="color: #1e40af;"><strong>训练初期:ε较大,多探索</strong> → <strong>训练后期:ε较小,多利用已知最佳策略</strong></p>
+                </div>
+                <div class="experiment-box">
+                    <h4>📝 选择题:不同训练阶段的ε策略选择</h4>
+                    <p style="color: #1e40af; margin-bottom: 1rem;">观察下面三个训练阶段的描述,选择哪个ε策略配置最合理:</p>
+                    <div style="background: #f8fafc; padding: 1rem; border-radius: 0.8rem; margin-bottom: 1rem;">
+                        <p><strong>阶段A(训练初期,第1-100回合):</strong>Q表全是0,无人机完全不知道该怎么飞</p>
+                        <p><strong>阶段B(训练中期,第101-500回合):</strong>Q表部分更新,无人机学会了一些路径</p>
+                        <p><strong>阶段C(训练后期,第501-1000回合):</strong>Q表基本稳定,无人机已找到较优路径</p>
+                    </div>
+                    <div id="epsilonQuizOptions">
+                        <div class="quiz-option" onclick="selectEpsilonQuiz(0)" data-correct="false">
+                            <strong>方案1:</strong>A阶段ε=0.1,B阶段ε=0.1,C阶段ε=0.1(全程低探索)
+                        </div>
+                        <div class="quiz-option" onclick="selectEpsilonQuiz(1)" data-correct="false">
+                            <strong>方案2:</strong>A阶段ε=1.0,B阶段ε=1.0,C阶段ε=1.0(全程高探索)
+                        </div>
+                        <div class="quiz-option" onclick="selectEpsilonQuiz(2)" data-correct="true">
+                            <strong>方案3:</strong>A阶段ε=1.0,B阶段ε=0.5,C阶段ε=0.1(逐步衰减)
+                        </div>
+                    </div>
+                    <div id="epsilonQuizFeedback" style="margin-top: 1rem; padding: 0.8rem; border-radius: 0.8rem; display: none;"></div>
+                </div>
+                <div style="background: #fef3c7; padding: 0.8rem; border-radius: 0.8rem; margin-top: 1rem;">
+                    <p style="color: #92400e; font-size: 1.25rem;"><strong>💡 正确答案解析:</strong>训练初期需要高探索(ε=1.0)来尝试各种动作;中期适度探索(ε=0.5)平衡探索与利用;后期主要利用已知知识(ε=0.1)。这就是ε衰减策略的核心思想!</p>
+                </div>
+                <div style="text-align: center; margin-top: 1rem;">
+                    <button class="btn" onclick="prevTheoryStage(4)">← 返回阶段3</button>
+                    <button class="btn btn-primary" onclick="nextTheoryStage(4)">完成阶段4,进入阶段5 →</button>
+                </div>
+            </div>
+
+            <!-- 阶段5 -->
+            <div id="theoryStage5" class="card theory-stage">
+                <h3>阶段5:完整Q-Learning迭代流程 🔄</h3>
+                <p><strong>总结:</strong>将所有概念整合,形成完整的Q-Learning算法流程</p>
+                <div style="background: #f8fafc; padding: 1rem; border-radius: 1rem; margin: 1rem 0; border: 1px solid #e2e8f0;">
+                    <h4 style="color: #334155; margin-bottom: 0.5rem;">📋 算法步骤</h4>
+                    <ol style="margin-left: 1.5rem; line-height: 2; color: #475569;">
+                        <li><strong>初始化:</strong>Q表(所有Q值设为0或随机小值)</li>
+                        <li><strong>循环</strong>每个训练回合(Episode):
+                            <ol type="a" style="margin-left: 1rem;">
+                                <li>初始化状态s(从起点开始)</li>
+                                <li>初始化当前回合步数计数器</li>
+                                <li><strong>循环</strong>直到到达终点或步数过多:
+                                    <ol type="i" style="margin-left: 1rem;">
+                                        <li>根据ε-贪婪策略从状态s选择动作a</li>
+                                        <li>执行动作a,观察奖励r和下一个状态s'</li>
+                                        <li>更新Q值:Q(s,a) = Q(s,a) + α[r + γ×max(Q(s',a')) - Q(s,a)]</li>
+                                        <li>s = s'</li>
+                                        <li>步数计数器+1</li>
+                                        <li>如果步数超过最大步长,结束回合(任务失败,-100惩罚)</li>
+                                    </ol>
+                                </li>
+                            </ol>
+                        </li>
+                        <li><strong>结束:</strong>Q表收敛,得到最优策略</li>
+                    </ol>
+                </div>
+                <div class="experiment-box">
+                    <h4>🎬 动态流程演示:拖动排序</h4>
+                    <p style="color: #1e40af; margin-bottom: 0.8rem;">请将下面的步骤按照Q-Learning算法的正确执行顺序拖动排序:</p>
+                    <div class="sortable-container" id="sortableContainer">
+                        <div class="animation-step" data-order="2" draggable="true">根据ε-贪婪策略选择动作a</div>
+                        <div class="animation-step" data-order="4" draggable="true">更新Q值:Q(s,a) = Q(s,a) + α[r + γ×max(Q(s',a')) - Q(s,a)]</div>
+                        <div class="animation-step" data-order="1" draggable="true">初始化Q表所有值为0</div>
+                        <div class="animation-step" data-order="3" draggable="true">执行动作a,观察奖励r和下一状态s'</div>
+                        <div class="animation-step" data-order="5" draggable="true">检查是否到达终点或步数超限,未到达则返回步骤2</div>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; justify-content: center; margin-top: 1rem;">
+                        <button class="btn btn-primary" onclick="checkSortOrder()">✓ 检查排序</button>
+                        <button class="btn" onclick="resetSortOrder()">↺ 重置</button>
+                        <button class="btn" onclick="showCorrectOrder()">💡 提示</button>
+                    </div>
+                    <div id="sortFeedback" class="sort-feedback" style="display: none;"></div>
+                    <p id="flowStatus" style="margin-top: 1rem; color: #64748b; text-align: center;"></p>
+                </div>
+                <div style="text-align: center; margin-top: 1.5rem;">
+                    <button class="btn" onclick="prevTheoryStage(5)">← 返回阶段4</button>
+                    <button class="btn btn-success" onclick="completeTheory()" style="font-size: 1.2rem; padding: 0.8rem 1.5rem;">完成所有阶段学习 ✅</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 答题闯关页 -->
+        <div id="quiz" class="page">
+            <div class="card">
+                <h3>📝 答题闯关</h3>
+                <p>完成所有原理学习后,来检验学习成果!答对至少4题(共5题)即可解锁实操演练。</p>
+                <div class="progress-bar"><div class="progress-fill" id="quizProgress" style="width: 0%;"></div></div>
+                <p style="text-align: center; color: #64748b;">进度:<span id="quizCurrent">0</span>/5 | 正确:<span id="quizCorrect">0</span> | 需正确:4</p>
+            </div>
+            <div id="quizContainer"></div>
+            <div id="quizResult" class="card" style="display: none; text-align: center;">
+                <h3 id="quizResultTitle"></h3>
+                <p id="quizResultContent"></p>
+                <div style="margin-top: 1rem;">
+                    <button id="retryQuizBtn" class="btn" onclick="retryQuiz()" style="display: none;">重新闯关</button>
+                    <button id="unlockPracticeBtn" class="btn btn-success" onclick="unlockPractice()" style="display: none;">解锁实操演练 🚀</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 实操演练页 -->
+        <div id="practice" class="page">
+            <div class="card">
+                <h3>🎮 实操演练 - <span id="practiceScenarioTitle">请先选择任务场景</span></h3>
+                <p id="practiceScenarioDesc">恭喜解锁实操演练!选择难度,开始训练你的无人机。</p>
+                <div class="card-grid" style="margin-top: 1rem;">
+                    <div class="info-card" style="background: linear-gradient(135deg, #d1fae5, #a7f3d0); cursor: pointer;" onclick="startPractice('easy')">
+                        <h4 style="color: #065f46;">🌱 简单模式</h4>
+                        <p style="color: #047857;">3×3栅格 | 四方向 | 无风力 | 少量障碍</p>
+                    </div>
+                    <div class="info-card" style="background: linear-gradient(135deg, #fef3c7, #fde68a); cursor: pointer;" onclick="startPractice('medium')">
+                        <h4 style="color: #92400e;">🌿 中等模式</h4>
+                        <p style="color: #b45309;">5×5栅格 | 四方向 | 低风力 | 中等障碍</p>
+                    </div>
+                    <div class="info-card" style="background: linear-gradient(135deg, #fee2e2, #fecaca); cursor: pointer;" onclick="startPractice('hard')">
+                        <h4 style="color: #991b1b;">🌳 困难模式</h4>
+                        <p style="color: #dc2626;">6×6栅格 | 八方向 | 高风力 | 大量障碍</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="practiceArea" class="card" style="display: none;">
+                <!-- 参数设置 -->
+                <h3 style="margin-bottom: 1rem;">🎛️ 训练控制台</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                    <!-- 学习参数 -->
+                    <div class="control-panel">
+                        <h4 style="margin-bottom: 0.8rem; color: #334155;">📚 学习参数</h4>
+                        <div class="control-group">
+                            <label>学习率 α:<span id="alphaValue" class="param-value">0.1</span></label>
+                            <input type="range" id="alpha" min="0.01" max="1" step="0.01" value="0.1" oninput="updateParam('alpha')">
+                        </div>
+                        <div class="control-group">
+                            <label>折扣因子 γ:<span id="gammaValue" class="param-value">0.9</span></label>
+                            <input type="range" id="gamma" min="0" max="1" step="0.01" value="0.9" oninput="updateParam('gamma')">
+                        </div>
+                        <div class="control-group">
+                            <label>探索率 ε:<span id="epsilonValue" class="param-value">0.2</span></label>
+                            <input type="range" id="epsilon" min="0" max="1" step="0.05" value="0.2" oninput="updateParam('epsilon')">
+                        </div>
+                        <div class="control-group">
+                            <label>训练速度:<span id="speedValue" class="param-value">1</span>x</label>
+                            <input type="range" id="speed" min="1" max="20" step="1" value="1" oninput="updateParam('speed')">
+                        </div>
+                    </div>
+                    <!-- 奖励设置 -->
+                    <div class="control-panel">
+                        <h4 style="margin-bottom: 0.8rem; color: #334155;">🎁 奖励设置</h4>
+                        <div class="control-group">
+                            <label>目标奖励:<span id="goalRewardValue" class="param-value">+100</span></label>
+                            <input type="range" id="goalReward" min="10" max="200" step="10" value="100" oninput="updateParam('goalReward')">
+                        </div>
+                        <div class="control-group">
+                            <label>撞障惩罚:<span id="obstaclePenaltyValue" class="param-value">-100</span></label>
+                            <input type="range" id="obstaclePenalty" min="-200" max="-10" step="10" value="-100" oninput="updateParam('obstaclePenalty')">
+                        </div>
+                        <div class="control-group">
+                            <label>步移消耗:<span id="stepCostValue" class="param-value">-1</span></label>
+                            <input type="range" id="stepCost" min="-10" max="0" step="1" value="-1" oninput="updateParam('stepCost')">
+                        </div>
+                        <div class="control-group" id="coverRewardGroup" style="display: none;">
+                            <label>隐蔽奖励:<span id="coverRewardValue" class="param-value">+5</span></label>
+                            <input type="range" id="coverReward" min="0" max="20" step="1" value="5" oninput="updateParam('coverReward')">
+                        </div>
+                        <!-- 最优策略按钮 -->
+                        <div style="margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                            <button class="btn btn-success" onclick="showOptimalPolicy()" id="optimalPolicyBtn" disabled style="opacity:0.5;">🧠 最优策略</button>
+                            <button class="btn btn-primary" onclick="practiceStep()">▶ 单步</button>
+                            <button class="btn btn-primary" onclick="practiceAuto()">⚡ 自动</button>
+                            <button class="btn" onclick="practiceStop()">⏸ 停止</button>
+                            <button class="btn" onclick="practiceReset()">🔄 重置</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 无人机位置 + Q表可视化 -->
+                <div style="display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: start;">
+                    <!-- 左侧：无人机位置 -->
+                    <div style="min-width: 280px;">
+                        <h4 style="margin-bottom: 0.5rem; color: #334155; font-size: 1.35rem;">🗺️ 无人机位置</h4>
+                        <div id="practiceGrid" class="practice-grid"></div>
+                        <div id="stepInfo" style="margin-top: 0.8rem; font-size: 1.2rem; color: #64748b;"></div>
+                    </div>
+                    <!-- 右侧：Q表可视化 -->
+                    <div style="min-width: 0;">
+                        <h4 style="margin-bottom: 0.5rem; color: #334155; font-size: 1.35rem;">📊 Q表可视化(N×N矩阵形式)</h4>
+                        <div id="qTableDisplay" style="overflow-x: auto; max-height: 500px; overflow-y: auto;"></div>
+                        <p style="font-size: 1.15rem; color: #64748b; margin-top: 0.5rem;">每个格子显示该状态所有合法动作的Q值,<span style="background: #fef3c7; padding: 0.1rem 0.3rem; border-radius: 0.2rem; border: 1px solid #f59e0b;">黄色高亮</span>表示最优动作</p>
+                    </div>
+                </div>
+
+                <!-- 诊断 -->
+                <div class="diagnosis" id="diagnosisText" style="margin-top: 1rem;">
+                    点击「单步」开始训练,观察Q表和无人机位置的变化...
+                </div>
+
+                <!-- 训练日志 + 回合奖励曲线 并排 -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem;">
+                    <!-- 左侧：训练日志 -->
+                    <div>
+                        <h4 style="margin-bottom: 0.5rem; color: #334155;">📝 训练日志</h4>
+                        <div id="logPanel" class="log-area"></div>
+                    </div>
+                    <!-- 右侧：回合奖励曲线 -->
+                    <div>
+                        <h4 style="margin-bottom: 0.5rem; color: #334155;">📈 回合奖励曲线</h4>
+                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.8rem; padding: 0.5rem;">
+                            <canvas id="rewardChart" width="400" height="200" style="width: 100%; height: 200px; display: block;"></canvas>
+                        </div>
+                        <div id="chartStats" style="margin-top: 0.5rem; font-size: 1.15rem; color: #64748b;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 最优策略弹窗 -->
+    <div class="modal-overlay" id="policyModal">
+        <div class="modal-box">
+            <h2>🧠 最优策略路径</h2>
+            <p>基于训练完成的Q表,从起点到目标的最优动作序列:</p>
+            <div class="strategy-stats" id="strategyStats"></div>
+            <div id="policyGrid" class="modal-grid"></div>
+
+            <button class="modal-close" onclick="closePolicyModal()">关闭</button>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentPage = 'home';
+        let currentTheoryStage = 1;
+        let theoryCompleted = false;
+        let quizScore = 0;
+        let quizIndex = 0;
+        let practiceMode = null;
+        let trainingInterval = null;
+        let isAutoRunning = false;
+        let pendingReset = false;
+
+        // 场景选择
+        let selectedScenario = null; // 'military' or 'rescue'
+
+        // 环境参数
+        let gridSize = 5;
+        let actionMode = 4;
+        let windProbability = 0.1;
+        let maxEpisodeSteps = 20; // 最大回合步长
+        let obstacles = [];
+        let coverAreas = []; // 地形遮蔽区域(军事场景)
+        let radarAreas = []; // 雷达探测区域(军事场景)
+        let startPos = {x: 0, y: 0};
+        let goalPos = {x: 4, y: 4};
+
+        // Q-Learning参数
+        let alpha = 0.1;
+        let gamma = 0.9;
+        let epsilon = 0.2;
+        let trainingSpeed = 1;
+        let goalReward = 100;
+        let obstaclePenalty = -100;
+        let stepCost = -1;
+        let coverReward = 5; // 隐蔽奖励(军事场景)
+
+        // 训练统计
+        let episodeCount = 0;
+        let successCount = 0;
+        let currentEpisodeSteps = 0; // 当前回合步数
+        let currentEpisodeReward = 0; // 当前回合累积奖励
+        let episodeRewards = []; // 每回合总奖励记录
+
+        // Q表
+        let qTable = {};
+        let dronePos = {x: 0, y: 0};
+
+        // 页面导航
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            currentPage = pageId;
+            if (pageId === 'environment') {
+                updateScenarioDisplay();
+                drawGrid();
+            }
+            if (pageId === 'theory') showTheoryStage(currentTheoryStage);
+            if (pageId === 'quiz') initQuiz();
+            if (pageId === 'practice') {
+                updatePracticeScenarioDisplay();
+            }
+        }
+
+        // 场景选择
+        function selectScenario(scenario) {
+            selectedScenario = scenario;
+            document.querySelectorAll('.info-card').forEach(c => c.style.border = 'none');
+            document.getElementById('scenario' + (scenario === 'military' ? 'Military' : 'Rescue')).style.border = '2px solid #3b82f6';
+            document.getElementById('confirmScenarioBtn').disabled = false;
+            document.getElementById('confirmScenarioBtn').style.opacity = '1';
+        }
+
+        function confirmScenario() {
+            if (!selectedScenario) return;
+            updateScenarioDisplay();
+            showPage('environment');
+        }
+
+        function updateScenarioDisplay() {
+            if (!selectedScenario) return;
+            const titleEl = document.getElementById('scenarioTitle');
+            const descEl = document.getElementById('scenarioDesc');
+            const infoEl = document.getElementById('scenarioSpecificInfo');
+            const militaryInfo = document.getElementById('militaryInfo');
+            const rescueInfo = document.getElementById('rescueInfo');
+            const coverRewardGroup = document.getElementById('coverRewardGroup');
+
+            if (selectedScenario === 'military') {
+                titleEl.textContent = '军事侦察与隐蔽突防';
+                descEl.textContent = '无人机从基地飞往侦察点,利用地形遮蔽隐蔽突防,避开雷达探测区域。';
+                infoEl.style.display = 'block';
+                militaryInfo.style.display = 'block';
+                rescueInfo.style.display = 'none';
+                if (coverRewardGroup) coverRewardGroup.style.display = 'block';
+            } else {
+                titleEl.textContent = '灾害救援与搜救任务';
+                descEl.textContent = '无人机穿越残垣断壁,快速找到被困人员位置。';
+                infoEl.style.display = 'block';
+                militaryInfo.style.display = 'none';
+                rescueInfo.style.display = 'block';
+                if (coverRewardGroup) coverRewardGroup.style.display = 'none';
+            }
+        }
+
+        function updatePracticeScenarioDisplay() {
+            if (!selectedScenario) return;
+            const titleEl = document.getElementById('practiceScenarioTitle');
+            const descEl = document.getElementById('practiceScenarioDesc');
+
+            if (selectedScenario === 'military') {
+                titleEl.textContent = '军事侦察与隐蔽突防';
+                descEl.textContent = '训练无人机利用地形遮蔽,避开雷达,飞往侦察点。';
+            } else {
+                titleEl.textContent = '灾害救援与搜救任务';
+                descEl.textContent = '训练无人机穿越废墟,快速找到被困人员。';
+            }
+        }
+
+        // 环境建模
+        function updateGridSize() {
+            gridSize = parseInt(document.getElementById('gridSize').value);
+            document.getElementById('gridSizeValue').textContent = gridSize + '×' + gridSize;
+            goalPos = {x: gridSize - 1, y: gridSize - 1};
+            updateObstacleConfig();
+        }
+
+        function updateActionMode() {
+            actionMode = parseInt(document.getElementById('actionMode').value);
+        }
+
+        function updateMaxSteps() {
+            maxEpisodeSteps = parseInt(document.getElementById('maxSteps').value);
+            document.getElementById('maxStepsValue').textContent = maxEpisodeSteps;
+        }
+
+        function updateWindProb() {
+            windProbability = parseFloat(document.getElementById('windProb').value);
+            document.getElementById('windProbValue').textContent = windProbability;
+        }
+
+        function updateObstacleConfig() {
+            const config = document.getElementById('obstacleConfig').value;
+            obstacles = [];
+            coverAreas = [];
+            radarAreas = [];
+
+            if (config === 'easy') {
+                obstacles = [{x: 1, y: 1}];
+                if (selectedScenario === 'military') {
+                    coverAreas = [{x: 0, y: 1}];
+                    radarAreas = [{x: 3, y: 2}];
+                }
+            } else if (config === 'medium') {
+                obstacles = [{x: 1, y: 1}, {x: 3, y: 3}];
+                if (selectedScenario === 'military') {
+                    coverAreas = [{x: 0, y: 1}, {x: 2, y: 1}];
+                    radarAreas = [{x: 3, y: 2}];
+                }
+            } else if (config === 'hard') {
+                for (let i = 1; i < gridSize - 1; i += 2) {
+                    for (let j = 1; j < gridSize - 1; j += 2) {
+                        if (!(i === 1 && j === 1)) obstacles.push({x: i, y: j});
+                    }
+                }
+                if (selectedScenario === 'military') {
+                    coverAreas = [{x: 0, y: 1}, {x: 2, y: 1}, {x: 1, y: 0}];
+                    radarAreas = [{x: 3, y: 2}, {x: 4, y: 4}];
+                }
+            }
+            drawGrid();
+        }
+
+        function drawGrid() {
+            const container = document.getElementById('gridDisplay');
+            container.innerHTML = '';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'grid-wrapper';
+            wrapper.style.gridTemplateColumns = 'repeat(' + gridSize + ', 1fr)';
+
+            for (let y = 0; y < gridSize; y++) {
+                for (let x = 0; x < gridSize; x++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'grid-cell';
+                    cell.dataset.x = x;
+                    cell.dataset.y = y;
+
+                    const isCover = coverAreas.some(c => c.x === x && c.y === y);
+                    const isRadar = radarAreas.some(r => r.x === x && r.y === y);
+
+                    if (x === startPos.x && y === startPos.y) {
+                        cell.classList.add('start');
+                        cell.innerHTML = '<span class="icon">🚁</span><span class="coord">起点</span>';
+                    } else if (x === goalPos.x && y === goalPos.y) {
+                        cell.classList.add('goal');
+                        cell.innerHTML = '<span class="icon">🎯</span><span class="coord">目标</span>';
+                    } else if (obstacles.some(o => o.x === x && o.y === y)) {
+                        cell.classList.add('obstacle');
+                        cell.innerHTML = '<span class="icon">🧱</span><span class="coord">(' + x + ',' + y + ')</span>';
+                    } else if (isCover) {
+                        cell.classList.add('cover');
+                        cell.innerHTML = '<span class="icon">🌲</span><span class="coord">遮蔽</span>';
+                    } else if (isRadar) {
+                        cell.classList.add('radar');
+                        cell.innerHTML = '<span class="icon">📡</span><span class="coord">雷达</span>';
+                    } else {
+                        cell.innerHTML = '<span class="coord" style="color:#94a3b8;">(' + x + ',' + y + ')</span>';
+                    }
+
+                    cell.onclick = () => toggleObstacle(x, y);
+                    wrapper.appendChild(cell);
+                }
+            }
+            container.appendChild(wrapper);
+        }
+
+        function toggleObstacle(x, y) {
+            if ((x === startPos.x && y === startPos.y) || (x === goalPos.x && y === goalPos.y)) return;
+            // 移除其他类型
+            coverAreas = coverAreas.filter(c => !(c.x === x && c.y === y));
+            radarAreas = radarAreas.filter(r => !(r.x === x && r.y === y));
+
+            const idx = obstacles.findIndex(o => o.x === x && o.y === y);
+            if (idx === -1) obstacles.push({x, y});
+            else obstacles.splice(idx, 1);
+            drawGrid();
+        }
+
+        function addObstacle() {
+            let x, y, attempts = 0;
+            do {
+                x = Math.floor(Math.random() * gridSize);
+                y = Math.floor(Math.random() * gridSize);
+                attempts++;
+            } while ((x === startPos.x && y === startPos.y) || (x === goalPos.x && y === goalPos.y) || obstacles.some(o => o.x === x && o.y === y) || coverAreas.some(c => c.x === x && c.y === y) || radarAreas.some(r => r.x === x && r.y === y) && attempts < 100);
+            if (attempts < 100) { obstacles.push({x, y}); drawGrid(); }
+        }
+
+        function addCover() {
+            if (selectedScenario !== 'military') {
+                alert('遮蔽区仅在军事侦察场景中使用!');
+                return;
+            }
+            let x, y, attempts = 0;
+            do {
+                x = Math.floor(Math.random() * gridSize);
+                y = Math.floor(Math.random() * gridSize);
+                attempts++;
+            } while ((x === startPos.x && y === startPos.y) || (x === goalPos.x && y === goalPos.y) || obstacles.some(o => o.x === x && o.y === y) || coverAreas.some(c => c.x === x && c.y === y) || radarAreas.some(r => r.x === x && r.y === y) && attempts < 100);
+            if (attempts < 100) { coverAreas.push({x, y}); drawGrid(); }
+        }
+
+        function addRadar() {
+            if (selectedScenario !== 'military') {
+                alert('雷达区仅在军事侦察场景中使用!');
+                return;
+            }
+            let x, y, attempts = 0;
+            do {
+                x = Math.floor(Math.random() * gridSize);
+                y = Math.floor(Math.random() * gridSize);
+                attempts++;
+            } while ((x === startPos.x && y === startPos.y) || (x === goalPos.x && y === goalPos.y) || obstacles.some(o => o.x === x && o.y === y) || coverAreas.some(c => c.x === x && c.y === y) || radarAreas.some(r => r.x === x && r.y === y) && attempts < 100);
+            if (attempts < 100) { radarAreas.push({x, y}); drawGrid(); }
+        }
+
+        function resetEnvironment() {
+            obstacles = [];
+            coverAreas = [];
+            radarAreas = [];
+            updateObstacleConfig();
+        }
+
+        // 原理学习
+        function showTheoryStage(stage) {
+            document.querySelectorAll('.theory-stage').forEach(s => s.classList.remove('active'));
+            document.getElementById('theoryStage' + stage).classList.add('active');
+            for (let i = 1; i <= 5; i++) {
+                const el = document.getElementById('stage' + i);
+                el.classList.remove('active', 'completed');
+                if (i < stage) el.classList.add('completed');
+                else if (i === stage) el.classList.add('active');
+            }
+            document.getElementById('theoryProgress').style.width = (stage * 20) + '%';
+            currentTheoryStage = stage;
+            if (stage === 5) initSortable();
+        }
+
+        function nextTheoryStage(current) { if (current < 5) showTheoryStage(current + 1); }
+        function prevTheoryStage(current) { if (current > 1) showTheoryStage(current - 1); }
+        function completeTheory() {
+            theoryCompleted = true;
+            alert('🎉 恭喜完成所有原理学习!进入答题闯关。');
+            showPage('quiz');
+        }
+
+        // 探索实验
+        let expInterval = null;
+        function startExploreExperiment() {
+            if (expInterval) clearInterval(expInterval);
+            const grid = document.getElementById('expGrid');
+            grid.innerHTML = '';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'grid-wrapper';
+            wrapper.style.gridTemplateColumns = 'repeat(3, 1fr)';
+
+            let pos = {x: 0, y: 0};
+            for (let y = 0; y < 3; y++) {
+                for (let x = 0; x < 3; x++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'grid-cell';
+                    cell.style.width = '50px';
+                    cell.style.height = '50px';
+                    cell.dataset.x = x;
+                    cell.dataset.y = y;
+                    if (x === 0 && y === 0) { cell.classList.add('start'); cell.innerHTML = '<span class="icon">🚁</span>'; }
+                    if (x === 2 && y === 2) { cell.classList.add('goal'); cell.innerHTML = '<span class="icon">🎯</span>'; }
+                    wrapper.appendChild(cell);
+                }
+            }
+
+            grid.appendChild(wrapper);
+            document.getElementById('expStatus').textContent = '无人机正在探索...';
+            const actions = [[0,-1],[0,1],[-1,0],[1,0]];
+            let steps = 0;
+
+            expInterval = setInterval(() => {
+                const cells = wrapper.querySelectorAll('.grid-cell');
+                cells.forEach(c => {
+                    if (c.classList.contains('start')) { c.classList.remove('start'); c.innerHTML = ''; }
+                });
+                const dir = actions[Math.floor(Math.random() * 4)];
+                pos.x = Math.max(0, Math.min(2, pos.x + dir[0]));
+                pos.y = Math.max(0, Math.min(2, pos.y + dir[1]));
+                cells.forEach(c => {
+                    if (parseInt(c.dataset.x) === pos.x && parseInt(c.dataset.y) === pos.y) {
+                        c.classList.add('start');
+                        c.innerHTML = '<span><span class="icon">🚁</span>';
+                    }
+                });
+                steps++;
+                if (steps >= 15) {
+                    clearInterval(expInterval);
+                    document.getElementById('expStatus').textContent = '探索完成!观察无人机如何随机移动';
+                }
+            }, 400);
+        }
+
+        function resetExploreExperiment() {
+            if (expInterval) clearInterval(expInterval);
+            document.getElementById('expGrid').innerHTML = '';
+            document.getElementById('expStatus').textContent = '点击开始,观察无人机如何随机探索环境';
+        }
+
+        // 三条路选择
+        function choosePath(path) {
+            const result = document.getElementById('pathResult');
+            let msg = '';
+            if (path === 'A' || path === 'C') {
+                msg = '<div style="background:#fef3c7;padding:1rem;border-radius:0.8rem;color:#92400e;"><strong>你选择了路' + path + '(利用策略)</strong><p>选择了已知的路线,虽然安全,但可能不是最优的。</p></div>';
+            } else {
+                msg = '<div style="background:#d1fae5;padding:1rem;border-radius:0.8rem;color:#065f46;"><strong>你选择了路B(探索策略)</strong><p>选择了未知的路线,有风险但可能发现更好的路径!</p></div>';
+            }
+            msg += '<p style="margin-top:0.5rem;color:#64748b;"><strong>💡 启示:</strong>训练初期应多探索,后期应多利用。</p>';
+            result.innerHTML = msg;
+        }
+
+        // ε选择题
+        function selectEpsilonQuiz(selectedIdx) {
+            const options = document.querySelectorAll('#epsilonQuizOptions .quiz-option');
+            const feedback = document.getElementById('epsilonQuizFeedback');
+
+            options.forEach((opt, idx) => {
+                opt.onclick = null;
+                const isCorrect = opt.dataset.correct === 'true';
+                if (isCorrect) opt.classList.add('correct');
+                else if (idx === selectedIdx && !isCorrect) opt.classList.add('incorrect');
+            });
+
+            const selectedCorrect = options[selectedIdx].dataset.correct === 'true';
+            feedback.style.display = 'block';
+
+            if (selectedCorrect) {
+                feedback.style.background = '#dcfce7';
+                feedback.style.color = '#166534';
+                feedback.style.border = '2px solid #22c55e';
+                feedback.innerHTML = '✅ <strong>回答正确!</strong><br>方案3最合理:训练初期高探索(ε=1.0)让无人机尝试各种动作;中期适度探索;后期主要利用已学知识。这就是ε衰减(Epsilon Decay)的核心思想!';
+            } else {
+                feedback.style.background = '#fef2f2';
+                feedback.style.color = '#991b1b';
+                feedback.style.border = '2px solid #ef4444';
+                feedback.innerHTML = '❌ <strong>回答错误</strong><br>请重新思考:训练初期Q表为空,应该多探索还是多利用?查看正确选项的解释。';
+            }
+        }
+
+        // 拖动排序
+        let draggedElement = null;
+
+        function initSortable() {
+            const container = document.getElementById('sortableContainer');
+            const items = container.querySelectorAll('.animation-step');
+            items.forEach(item => {
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragover', handleDragOver);
+                item.addEventListener('drop', handleDrop);
+                item.addEventListener('dragend', handleDragEnd);
+            });
+        }
+
+        function handleDragStart(e) {
+            draggedElement = this;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragOver(e) {
+            if (e.preventDefault) e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            return false;
+        }
+
+        function handleDrop(e) {
+            if (e.stopPropagation) e.stopPropagation();
+            if (draggedElement !== this) {
+                const container = document.getElementById('sortableContainer');
+                const items = Array.from(container.querySelectorAll('.animation-step'));
+                const draggedIndex = items.indexOf(draggedElement);
+                const targetIndex = items.indexOf(this);
+                if (draggedIndex < targetIndex) container.insertBefore(draggedElement, this.nextSibling);
+                else container.insertBefore(draggedElement, this);
+            }
+            return false;
+        }
+
+        function handleDragEnd(e) {
+            this.classList.remove('dragging');
+        }
+
+        function checkSortOrder() {
+            const container = document.getElementById('sortableContainer');
+            const items = Array.from(container.querySelectorAll('.animation-step'));
+            let correct = true;
+            for (let i = 0; i < items.length; i++) {
+                const actualOrder = parseInt(items[i].dataset.order);
+                if (actualOrder !== i + 1) {
+                    correct = false;
+                    items[i].classList.add('wrong-position');
+                    setTimeout(() => items[i].classList.remove('wrong-position'), 1000);
+                } else {
+                    items[i].classList.add('correct-position');
+                    setTimeout(() => items[i].classList.remove('correct-position'), 1000);
+                }
+            }
+            const feedback = document.getElementById('sortFeedback');
+            feedback.style.display = 'block';
+            if (correct) {
+                feedback.className = 'sort-feedback correct';
+                feedback.innerHTML = '✅ <strong>排序正确!</strong>这就是Q-Learning算法的正确执行顺序。';
+                document.getElementById('flowStatus').textContent = '🎉 恭喜!你已经掌握了Q-Learning的执行流程!';
+            } else {
+                feedback.className = 'sort-feedback incorrect';
+                feedback.innerHTML = '❌ <strong>排序错误!</strong>请重新拖动步骤,或点击"提示"查看正确顺序。';
+                document.getElementById('flowStatus').textContent = '请重新排序,或点击"提示"按钮获取帮助。';
+            }
+        }
+
+        function resetSortOrder() {
+            const container = document.getElementById('sortableContainer');
+            const items = Array.from(container.querySelectorAll('.animation-step'));
+            const sortedItems = items.sort((a, b) => parseInt(a.dataset.order) - parseInt(b.dataset.order));
+            sortedItems.forEach(item => container.appendChild(item));
+            document.getElementById('sortFeedback').style.display = 'none';
+            document.getElementById('flowStatus').textContent = '';
+        }
+
+        function showCorrectOrder() {
+            const container = document.getElementById('sortableContainer');
+            const items = Array.from(container.querySelectorAll('.animation-step'));
+            const sortedItems = items.sort((a, b) => parseInt(a.dataset.order) - parseInt(b.dataset.order));
+            sortedItems.forEach((item, index) => {
+                container.appendChild(item);
+                setTimeout(() => {
+                    item.classList.add('correct-position');
+                    setTimeout(() => item.classList.remove('correct-position'), 800);
+                }, index * 300);
+            });
+            const feedback = document.getElementById('sortFeedback');
+            feedback.style.display = 'block';
+            feedback.className = 'sort-feedback correct';
+            feedback.innerHTML = '💡 <strong>正确顺序已显示!</strong>请记住这个顺序,然后尝试自己排序。';
+        }
+
+        // 答题系统 - 修改为5题
+        const quizQuestions = [
+            {q: "Q-Learning算法中,Q值的含义是什么?", opts: ["当前状态的价值", "状态-动作对的价值,表示从该状态采取该动作能获得的总回报", "动作的价值", "奖励的价值"], ans: 1},
+            {q: "在ε-贪婪策略中,ε的作用是什么?", opts: ["控制学习速度", "平衡探索与利用,ε越大探索越多", "设置折扣因子", "决定奖励大小"], ans: 1},
+            {q: "栅格地图的尺寸为5×5,那么状态空间有多少个状态?", opts: ["5个", "10个", "25个", "未知"], ans: 2},
+            {q: "风力偏移概率设为0.1表示什么?", opts: ["10%的概率wind会吹走无人机", "每执行10次动作,约有1次会因风力偏移至非预期格子", "风力的强度为0.1", "无人机有10%的概率被风吹走"], ans: 1},
+            {q: "在军事侦察场景中,地形遮蔽区域的作用是什么?", opts: ["阻挡无人机通行", "提供隐蔽奖励,鼓励无人机利用地形掩护", "增加任务难度", "标记雷达位置"], ans: 1}
+        ];
+
+        function initQuiz() {
+            quizScore = 0;
+            quizIndex = 0;
+            document.getElementById('quizCorrect').textContent = '0';
+            document.getElementById('quizProgress').style.width = '0%';
+            document.getElementById('quizResult').style.display = 'none';
+            document.getElementById('quizContainer').innerHTML = '';
+            showQuizQuestion(0);
+        }
+
+        function showQuizQuestion(idx) {
+            if (idx >= quizQuestions.length) { showQuizResult(); return; }
+            const q = quizQuestions[idx];
+            let optsHtml = '';
+            q.opts.forEach((opt, i) => {
+                optsHtml += '<div class="quiz-option" onclick="selectQuizOption(' + idx + ', ' + i + ')">' + opt + '</div>';
+            });
+            document.getElementById('quizContainer').innerHTML = '<div class="card"><h4>第 ' + (idx + 1) + ' / ' + quizQuestions.length + ' 题</h4><p><strong>' + q.q + '</strong></p>' + optsHtml + '</div>';
+            document.getElementById('quizCurrent').textContent = idx + 1;
+            document.getElementById('quizProgress').style.width = ((idx / quizQuestions.length) * 100) + '%';
+        }
+
+        function selectQuizOption(qIdx, optIdx) {
+            const q = quizQuestions[qIdx];
+            const opts = document.querySelectorAll('.quiz-option');
+            opts.forEach((o, i) => {
+                o.onclick = null;
+                if (i === q.ans) o.classList.add('correct');
+                else if (i === optIdx && optIdx !== q.ans) o.classList.add('incorrect');
+            });
+            if (optIdx === q.ans) quizScore++;
+            document.getElementById('quizCorrect').textContent = quizScore;
+            quizIndex++;
+            setTimeout(() => showQuizQuestion(quizIndex), 1500);
+        }
+
+        function showQuizResult() {
+            const result = document.getElementById('quizResult');
+            result.style.display = 'block';
+            const passed = quizScore >= 4;
+            document.getElementById('quizResultTitle').textContent = passed ? '🎉 恭喜通过闯关!' : '😢 未通过闯关';
+            document.getElementById('quizResultTitle').style.color = passed ? '#10b981' : '#ef4444';
+            document.getElementById('quizResultContent').innerHTML = '得分:' + quizScore + ' / ' + quizQuestions.length + '(正确率' + (quizScore * 20) + '%)<br>' + (passed ? '你已解锁实操演练!' : '需要至少4题正确(共5题)。');
+            document.getElementById('retryQuizBtn').style.display = passed ? 'none' : 'inline-block';
+            document.getElementById('unlockPracticeBtn').style.display = passed ? 'inline-block' : 'none';
+        }
+
+        function retryQuiz() { initQuiz(); }
+        function unlockPractice() { showPage('practice'); }
+
+        // 实操演练 - 核心逻辑
+        function startPractice(mode) {
+            if (!selectedScenario) {
+                alert('请先在"任务场景"页面选择任务场景!');
+                return;
+            }
+
+            practiceMode = mode;
+            document.getElementById('practiceArea').style.display = 'block';
+
+            switch (mode) {
+                case 'easy':
+                    gridSize = 3; actionMode = 4; windProbability = 0;
+                    obstacles = [{x: 1, y: 1}];
+                    if (selectedScenario === 'military') {
+                        coverAreas = [{x: 0, y: 1}];
+                        radarAreas = [];
+                    }
+                    break;
+                case 'medium':
+                    gridSize = 5; actionMode = 4; windProbability = 0.1;
+                    obstacles = [{x: 1, y: 1}, {x: 3, y: 3}];
+                    if (selectedScenario === 'military') {
+                        coverAreas = [{x: 0, y: 1}, {x: 2, y: 1}];
+                        radarAreas = [{x: 3, y: 2}];
+                    }
+                    break;
+                case 'hard':
+                    gridSize = 6; actionMode = 8; windProbability = 0.3;
+                    obstacles = [];
+                    for (let i = 1; i < gridSize - 1; i += 2) {
+                        for (let j = 1; j < gridSize - 1; j += 2) {
+                            if (!(i === 1 && j === 1)) obstacles.push({x: i, y: j});
+                        }
+                    }
+                    if (selectedScenario === 'military') {
+                        coverAreas = [{x: 0, y: 1}, {x: 2, y: 1}, {x: 1, y: 0}];
+                        radarAreas = [{x: 3, y: 2}, {x: 4, y: 4}];
+                    }
+                    break;
+            }
+
+            startPos = {x: 0, y: 0};
+            goalPos = {x: gridSize - 1, y: gridSize - 1};
+            dronePos = {...startPos};
+            initQTable();
+            resetStats();
+            drawPracticeGrid();
+            updateQTableDisplay();
+            updateStats();
+            updateStepInfo();
+
+            let logMsg = '[系统] 初始化完成 | 场景:' + (selectedScenario === 'military' ? '军事侦察' : '灾害救援') + ' | 起点(0,0) 目标(' + goalPos.x + ',' + goalPos.y + ')\n';
+            if (selectedScenario === 'military') {
+                logMsg += '[系统] 地形遮蔽区:' + coverAreas.length + '个 | 雷达区:' + radarAreas.length + '个\n';
+            }
+            document.getElementById('logPanel').innerHTML = logMsg;
+            document.getElementById('optimalPolicyBtn').disabled = true;
+            document.getElementById('optimalPolicyBtn').style.opacity = '0.5';
+            drawRewardChart();
+        }
+
+        function getActions() {
+            if (actionMode === 4) return ['↑', '↓', '←', '→'];
+            return ['↑', '↓', '←', '→', '↖', '↗', '↙', '↘'];
+        }
+
+        function getActionDelta(action) {
+            const deltas = {
+                '↑': [0, -1], '↓': [0, 1], '←': [-1, 0], '→': [1, 0],
+                '↖': [-1, -1], '↗': [1, -1], '↙': [-1, 1], '↘': [1, 1]
+            };
+            return deltas[action] || [0, 0];
+        }
+
+        function initQTable() {
+            qTable = {};
+            const actions = getActions();
+            for (let x = 0; x < gridSize; x++) {
+                for (let y = 0; y < gridSize; y++) {
+                    const key = x + ',' + y;
+                    qTable[key] = {};
+                    actions.forEach(a => qTable[key][a] = 0);
+                }
+            }
+        }
+
+        function drawPracticeGrid() {
+            const container = document.getElementById('practiceGrid');
+            container.innerHTML = '';
+            container.style.gridTemplateColumns = 'repeat(' + gridSize + ', 1fr)';
+
+            for (let y = 0; y < gridSize; y++) {
+                for (let x = 0; x < gridSize; x++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'practice-cell';
+                    cell.dataset.x = x;
+                    cell.dataset.y = y;
+
+                    const isCover = coverAreas.some(c => c.x === x && c.y === y);
+                    const isRadar = radarAreas.some(r => r.x === x && r.y === y);
+
+                    if (x === dronePos.x && y === dronePos.y) {
+                        cell.classList.add('drone');
+                        cell.innerHTML = '<span class="icon">🚁</span><span class="coord">(' + x + ',' + y + ')</span>';
+                    } else if (x === goalPos.x && y === goalPos.y) {
+                        cell.innerHTML = '<span class="icon">🎯</span><span class="coord">目标</span>';
+                    } else if (obstacles.some(o => o.x === x && o.y === y)) {
+                        cell.innerHTML = '<span class="icon">🧱</span><span class="coord">障碍</span>';
+                    } else if (isCover) {
+                        cell.classList.add('cover-cell');
+                        cell.innerHTML = '<span class="icon">🌲</span><span class="coord">遮蔽</span>';
+                    } else if (isRadar) {
+                        cell.classList.add('radar-cell');
+                        cell.innerHTML = '<span class="icon">📡</span><span class="coord">雷达</span>';
+                    } else {
+                        cell.innerHTML = '<span class="coord">(' + x + ',' + y + ')</span>';
+                    }
+
+                    container.appendChild(cell);
+                }
+            }
+        }
+
+        function updateStepInfo() {
+            const infoEl = document.getElementById('stepInfo');
+            infoEl.innerHTML = '<strong>当前回合步数:</strong> ' + currentEpisodeSteps + ' / ' + maxEpisodeSteps;
+        }
+
+        function updateParam(param) {
+            const el = document.getElementById(param);
+            const val = parseFloat(el.value);
+            switch (param) {
+                case 'alpha': alpha = val; document.getElementById('alphaValue').textContent = val.toFixed(2); break;
+                case 'gamma': gamma = val; document.getElementById('gammaValue').textContent = val.toFixed(2); break;
+                case 'epsilon': epsilon = val; document.getElementById('epsilonValue').textContent = val.toFixed(2); break;
+                case 'speed': trainingSpeed = val; document.getElementById('speedValue').textContent = val; break;
+                case 'goalReward': goalReward = val; document.getElementById('goalRewardValue').textContent = '+' + val; break;
+                case 'obstaclePenalty': obstaclePenalty = val; document.getElementById('obstaclePenaltyValue').textContent = val; break;
+                case 'stepCost': stepCost = val; document.getElementById('stepCostValue').textContent = val; break;
+                case 'coverReward': coverReward = val; document.getElementById('coverRewardValue').textContent = '+' + val; break;
+            }
+        }
+
+        function selectAction() {
+            const actions = getActions();
+            const validActions = actions.filter(a => {
+                const [dr, dc] = getActionDelta(a);
+                const nx = dronePos.x + dr;
+                const ny = dronePos.y + dc;
+                return nx >= 0 && nx < gridSize && ny >= 0 && ny < gridSize;
+            });
+
+            if (validActions.length === 0) return null;
+
+            if (Math.random() < epsilon) {
+                return validActions[Math.floor(Math.random() * validActions.length)];
+            } else {
+                const stateKey = dronePos.x + ',' + dronePos.y;
+                let maxQ = -Infinity, bestActions = [];
+                validActions.forEach(a => {
+                    const q = qTable[stateKey][a];
+                    if (q > maxQ) { maxQ = q; bestActions = [a]; }
+                    else if (Math.abs(q - maxQ) < 1e-8) bestActions.push(a);
+                });
+                return bestActions.length ? bestActions[Math.floor(Math.random() * bestActions.length)] : validActions[0];
+            }
+        }
+
+        function executeAction(action) {
+            let [dr, dc] = getActionDelta(action);
+            let nx = dronePos.x + dr;
+            let ny = dronePos.y + dc;
+            nx = Math.max(0, Math.min(gridSize - 1, nx));
+            ny = Math.max(0, Math.min(gridSize - 1, ny));
+
+            if (Math.random() < windProbability) {
+                const wind = [[-1, 0], [1, 0], [0, -1], [0, 1]][Math.floor(Math.random() * 4)];
+                nx = Math.max(0, Math.min(gridSize - 1, nx + wind[0]));
+                ny = Math.max(0, Math.min(gridSize - 1, ny + wind[1]));
+            }
+
+            let reward = stepCost;
+
+            // 检查是否进入雷达区(军事场景)
+            if (selectedScenario === 'military' && radarAreas.some(r => r.x === nx && r.y === ny)) {
+                reward += -150; // 雷达探测到,高惩罚
+            }
+
+            // 检查是否进入遮蔽区(军事场景)
+            if (selectedScenario === 'military' && coverAreas.some(c => c.x === nx && c.y === ny)) {
+                reward += coverReward; // 隐蔽奖励
+            }
+
+            if (nx === goalPos.x && ny === goalPos.y) reward += goalReward;
+            if (obstacles.some(o => o.x === nx && o.y === ny)) reward += obstaclePenalty;
+
+            return { x: nx, y: ny, reward };
+        }
+
+        function updateQ(state, action, reward, nextState) {
+            const stateKey = state.x + ',' + state.y;
+            const nextKey = nextState.x + ',' + nextState.y;
+            const oldQ = qTable[stateKey][action];
+            const actions = getActions();
+            const maxNextQ = Math.max(...actions.map(a => qTable[nextKey][a]));
+            const newQ = oldQ + alpha * (reward + gamma * maxNextQ - oldQ);
+            qTable[stateKey][action] = newQ;
+            return { oldQ, newQ };
+        }
+
+        // 结束当前回合：记录奖励、更新曲线、重置
+        function endEpisode(reason) {
+            episodeRewards.push(currentEpisodeReward);
+            drawRewardChart();
+            pendingReset = true;
+            if (reason === 'goal') {
+                successCount++;
+                addLog('🏆 回合' + episodeRewards.length + '到达目标！回合奖励:' + currentEpisodeReward.toFixed(1), '#10b981');
+                document.getElementById('optimalPolicyBtn').disabled = false;
+                document.getElementById('optimalPolicyBtn').style.opacity = '1';
+            } else {
+                addLog('⚠️ 回合' + episodeRewards.length + '失败(' + reason + ')！回合奖励:' + currentEpisodeReward.toFixed(1), '#ef4444');
+            }
+            episodeCount++;
+            setTimeout(() => {
+                dronePos = {...startPos};
+                currentEpisodeSteps = 0;
+                currentEpisodeReward = 0;
+                pendingReset = false;
+                drawPracticeGrid();
+                updateQTableDisplay();
+                updateStepInfo();
+                addLog('🔄 智能体重置回起点 | 回合' + (episodeRewards.length + 1), '#3b82f6');
+            }, 800);
+        }
+
+        function practiceStep() {
+            if (pendingReset) return;
+
+            // 检查是否已到达目标（上一轮已处理但还没 reset）
+            if (dronePos.x === goalPos.x && dronePos.y === goalPos.y) {
+                updateQTableDisplay();
+                endEpisode('goal');
+                return;
+            }
+
+            // 检查是否超过最大步数
+            if (currentEpisodeSteps >= maxEpisodeSteps) {
+                currentEpisodeReward += -100; // 超步数惩罚
+                drawPracticeGrid();
+                updateQTableDisplay();
+                generateInsight();
+                updateStepInfo();
+                endEpisode('超过最大步长' + maxEpisodeSteps + '步');
+                return;
+            }
+
+            const state = {...dronePos};
+            const action = selectAction();
+            if (!action) { addLog('⚠️ 无合法动作', '#f59e0b'); return; }
+
+            const result = executeAction(action);
+            const { oldQ, newQ } = updateQ(state, action, result.reward, result);
+
+            // 累积本回合奖励
+            currentEpisodeReward += result.reward;
+
+            // 检查是否进入雷达区或遮蔽区
+            const hitRadar = selectedScenario === 'military' && radarAreas.some(r => r.x === result.x && r.y === result.y);
+            const inCover = selectedScenario === 'military' && coverAreas.some(c => c.x === result.x && c.y === result.y);
+
+            dronePos = {x: result.x, y: result.y};
+            currentEpisodeSteps++;
+
+            let logMsg = '(' + state.x + ',' + state.y + ')' + action + '→(' + dronePos.x + ',' + dronePos.y + ') r:' + result.reward + ' 累计:' + currentEpisodeReward.toFixed(1);
+            if (hitRadar) logMsg += ' [雷达!]';
+            if (inCover) logMsg += ' [隐蔽!]';
+            addLog(logMsg, hitRadar ? '#ef4444' : (inCover ? '#10b981' : '#334155'));
+
+            if (dronePos.x === goalPos.x && dronePos.y === goalPos.y) {
+                drawPracticeGrid();
+                updateQTableDisplay();
+                generateInsight();
+                updateStepInfo();
+                endEpisode('goal');
+            } else {
+                drawPracticeGrid();
+                updateQTableDisplay();
+                generateInsight();
+                updateStepInfo();
+            }
+        }
+
+        function practiceAuto() {
+            if (isAutoRunning) { practiceStop(); return; }
+            isAutoRunning = true;
+            addLog('⚡ 自动训练开始', '#3b82f6');
+            const run = () => {
+                if (!isAutoRunning) return;
+                for (let i = 0; i < trainingSpeed; i++) practiceStep();
+                if (isAutoRunning) trainingInterval = setTimeout(run, 50);
+            };
+            run();
+        }
+
+        function practiceStop() {
+            isAutoRunning = false;
+            if (trainingInterval) clearTimeout(trainingInterval);
+            addLog('⏸ 训练停止', '#f59e0b');
+        }
+
+        function practiceReset() {
+            practiceStop();
+            dronePos = {...startPos};
+            currentEpisodeSteps = 0;
+            currentEpisodeReward = 0;
+            pendingReset = false;
+            initQTable();
+            resetStats();
+            drawPracticeGrid();
+            updateQTableDisplay();
+            updateStepInfo();
+            drawRewardChart();
+            document.getElementById('logPanel').innerHTML = '[系统] 重置完成\n';
+            document.getElementById('diagnosisText').innerHTML = '点击「单步」开始训练,观察Q表和无人机位置的变化...';
+            document.getElementById('optimalPolicyBtn').disabled = true;
+            document.getElementById('optimalPolicyBtn').style.opacity = '0.5';
+        }
+
+        function resetStats() {
+            episodeCount = 0;
+            successCount = 0;
+            currentEpisodeSteps = 0;
+            currentEpisodeReward = 0;
+            episodeRewards = [];
+        }
+
+        function updateStats() {
+            // kept for compatibility
+        }
+
+        function updateQTableDisplay() {
+            const container = document.getElementById('qTableDisplay');
+            const actions = getActions();
+            container.innerHTML = '';
+
+            const matrixContainer = document.createElement('div');
+            matrixContainer.className = 'q-matrix-container';
+
+            const grid = document.createElement('div');
+            grid.className = 'q-matrix-grid';
+            grid.style.gridTemplateColumns = 'repeat(' + gridSize + ', 1fr)';
+
+            for (let y = 0; y < gridSize; y++) {
+                for (let x = 0; x < gridSize; x++) {
+                    const key = x + ',' + y;
+                    const cell = document.createElement('div');
+                    cell.className = 'q-matrix-cell';
+
+                    const isCurrentState = (x === dronePos.x && y === dronePos.y);
+                    const isObstacle = obstacles.some(o => o.x === x && o.y === y);
+                    const isGoal = (x === goalPos.x && y === goalPos.y);
+                    const isStart = (x === startPos.x && y === startPos.y);
+                    const isCover = coverAreas.some(c => c.x === x && c.y === y);
+                    const isRadar = radarAreas.some(r => r.x === x && r.y === y);
+
+                    if (isCurrentState) cell.classList.add('current-state');
+                    if (isObstacle) cell.classList.add('obstacle-state');
+                    if (isGoal) cell.classList.add('goal-state');
+                    if (isCover) cell.classList.add('cover-state');
+                    if (isRadar) cell.classList.add('radar-state');
+
+                    const coordLabel = document.createElement('div');
+                    coordLabel.className = 'cell-coord';
+                    coordLabel.textContent = '(' + x + ',' + y + ')';
+                    cell.appendChild(coordLabel);
+
+                    const iconDiv = document.createElement('div');
+                    iconDiv.className = 'cell-icon';
+                    if (isStart && isCurrentState) iconDiv.textContent = '🚁';
+                    else if (isGoal) iconDiv.textContent = '🎯';
+                    else if (isObstacle) iconDiv.textContent = '🧱';
+                    else if (isCover) iconDiv.textContent = '🌲';
+                    else if (isRadar) iconDiv.textContent = '📡';
+                    else if (isCurrentState) iconDiv.textContent = '🚁';
+                    cell.appendChild(iconDiv);
+
+                    const validActions = actions.filter(a => {
+                        const [dr, dc] = getActionDelta(a);
+                        const nx = x + dr, ny = y + dc;
+                        return nx >= 0 && nx < gridSize && ny >= 0 && ny < gridSize;
+                    });
+
+                    let maxQ = -Infinity, bestActions = [];
+                    if (!isObstacle) {
+                        actions.forEach(a => {
+                            const q = qTable[key][a];
+                            if (q > maxQ) { maxQ = q; bestActions = [a]; }
+                            else if (Math.abs(q - maxQ) < 1e-8) bestActions.push(a);
+                        });
+                    }
+
+                    if (!isObstacle) {
+                        const qValuesGrid = document.createElement('div');
+                        qValuesGrid.className = 'q-values-grid';
+                        const displayActions = actionMode === 4 ?
+                            [['↑', '上'], ['↓', '下'], ['←', '左'], ['→', '右']] :
+                            [['↑', '上'], ['↗', '右上'], ['→', '右'], ['↘', '右下'], ['↓', '下'], ['↙', '左下'], ['←', '左'], ['↖', '左上']];
+
+                        if (actionMode === 4) qValuesGrid.style.gridTemplateColumns = 'repeat(2, 1fr)';
+                        else qValuesGrid.style.gridTemplateColumns = 'repeat(4, 1fr)';
+
+                        displayActions.forEach(([a, label]) => {
+                            const item = document.createElement('div');
+                            item.className = 'q-value-item';
+                            item.title = label;
+                            const [dr, dc] = getActionDelta(a);
+                            const nx = x + dr, ny = y + dc;
+                            const leadsToObstacle = obstacles.some(o => o.x === nx && o.y === ny);
+                            const leadsToRadar = selectedScenario === 'military' && radarAreas.some(r => r.x === nx && r.y === ny);
+                            const isBest = bestActions.includes(a);
+
+                            if (leadsToObstacle || leadsToRadar) {
+                                item.classList.add('obs-action');
+                                const q = qTable[key][a];
+                                item.innerHTML = '<span class="q-value-dir">' + a + '</span>' + q.toFixed(1) + ' ⚡';
+                            } else {
+                                if (isBest && maxQ !== 0) item.classList.add('best-action');
+                                const q = qTable[key][a];
+                                item.innerHTML = '<span class="q-value-dir">' + a + '</span>' + q.toFixed(1);
+                            }
+                            qValuesGrid.appendChild(item);
+                        });
+                        cell.appendChild(qValuesGrid);
+                    }
+
+                    grid.appendChild(cell);
+                }
+            }
+
+            matrixContainer.appendChild(grid);
+
+            const legend = document.createElement('div');
+            legend.style.marginTop = '0.8rem';
+            legend.style.fontSize = '0.75rem';
+            legend.style.color = '#64748b';
+            legend.innerHTML = '<strong>图例:</strong>' +
+                '<span style="display:inline-block;margin-left:0.5rem;padding:0.2rem 0.5rem;background:#fef3c7;border:1px solid #f59e0b;border-radius:0.2rem;">黄色高亮</span> = 最优动作 | ' +
+                '<span style="display:inline-block;margin-left:0.3rem;padding:0.2rem 0.5rem;background:#fee2e2;border-radius:0.2rem;">⚡</span> = 指向障碍/雷达 | ' +
+                '<span style="display:inline-block;margin-left:0.3rem;padding:0.2rem 0.5rem;background:#dbeafe;border-radius:0.2rem;">蓝色边框</span> = 当前位置';
+            matrixContainer.appendChild(legend);
+
+            container.appendChild(matrixContainer);
+        }
+
+        // 最优策略展示
+        function getOptimalAction(x, y) {
+            const key = x + ',' + y;
+            const actions = getActions();
+            let maxQ = -Infinity, bestAction = null;
+            actions.forEach(a => {
+                const q = qTable[key][a];
+                if (q > maxQ) { maxQ = q; bestAction = a; }
+            });
+            return bestAction;
+        }
+
+        function computeOptimalPath() {
+            const path = [];
+            const visited = new Set();
+            let cx = startPos.x, cy = startPos.y;
+            const maxSteps = gridSize * gridSize * 2;
+
+            for (let step = 0; step < maxSteps; step++) {
+                const key = cx + ',' + cy;
+                if (visited.has(key)) break;
+                visited.add(key);
+
+                if (cx === goalPos.x && cy === goalPos.y) break;
+
+                const action = getOptimalAction(cx, cy);
+                if (!action) break;
+
+                const [dr, dc] = getActionDelta(action);
+                const nx = Math.max(0, Math.min(gridSize - 1, cx + dr));
+                const ny = Math.max(0, Math.min(gridSize - 1, cy + dc));
+
+                path.push({ x: cx, y: cy, action, step: step });
+                cx = nx;
+                cy = ny;
+            }
+
+            return path;
+        }
+
+        function showOptimalPolicy() {
+            if (episodeCount === 0) {
+                alert('请先进行一些训练，再查看最优策略！');
+                return;
+            }
+
+            const path = computeOptimalPath();
+            const modal = document.getElementById('policyModal');
+            const grid = document.getElementById('policyGrid');
+            const stats = document.getElementById('strategyStats');
+
+            grid.innerHTML = '';
+            grid.style.gridTemplateColumns = 'repeat(' + gridSize + ', 1fr)';
+
+            // 路径坐标集合
+            const pathSet = new Set();
+            path.forEach(p => pathSet.add(p.x + ',' + p.y));
+
+            for (let y = 0; y < gridSize; y++) {
+                for (let x = 0; x < gridSize; x++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'modal-cell';
+
+                    const isStart = (x === startPos.x && y === startPos.y);
+                    const isGoal = (x === goalPos.x && y === goalPos.y);
+                    const isObstacle = obstacles.some(o => o.x === x && o.y === y);
+                    const isCover = coverAreas.some(c => c.x === x && c.y === y);
+                    const isRadar = radarAreas.some(r => r.x === x && r.y === y);
+                    const isPath = pathSet.has(x + ',' + y);
+                    const pathIdx = path.findIndex(p => p.x === x && p.y === y);
+
+                    if (isStart) {
+                        cell.classList.add('start');
+                        cell.innerHTML = '<span class="icon">🚁</span><span class="coord">起点</span>';
+                    } else if (isGoal) {
+                        cell.classList.add('goal');
+                        cell.innerHTML = '<span class="icon">🎯</span><span class="coord">目标</span>';
+                    } else if (isObstacle) {
+                        cell.classList.add('obstacle');
+                        cell.innerHTML = '<span class="icon">🧱</span><span class="coord">障碍</span>';
+                    } else if (isCover) {
+                        cell.classList.add('cover');
+                        cell.innerHTML = '<span class="icon">🌲</span><span class="coord">遮蔽</span>';
+                    } else if (isRadar) {
+                        cell.classList.add('radar');
+                        cell.innerHTML = '<span class="icon">📡</span><span class="coord">雷达</span>';
+                    } else if (isPath) {
+                        cell.classList.add('path');
+                        const stepNum = document.createElement('div');
+                        stepNum.className = 'step-num';
+                        stepNum.textContent = pathIdx + 1;
+                        cell.appendChild(stepNum);
+
+                        const p = path[pathIdx];
+                        const arrow = document.createElement('div');
+                        arrow.style.fontSize = '1.4rem';
+                        arrow.style.fontWeight = '800';
+                        arrow.style.color = '#3b82f6';
+                        arrow.textContent = p.action;
+
+                        const coord = document.createElement('div');
+                        coord.className = 'coord';
+                        coord.textContent = '(' + x + ',' + y + ')';
+                        cell.appendChild(arrow);
+                        cell.appendChild(coord);
+                    } else {
+                        cell.innerHTML = '<span class="coord" style="color:#cbd5e1;">(' + x + ',' + y + ')</span>';
+                    }
+
+                    grid.appendChild(cell);
+                }
+            }
+
+            // 统计信息
+            const pathLength = path.length;
+            stats.innerHTML = '' +
+                '<div class="strategy-stat"><strong>路径步数:</strong> ' + pathLength + ' 步</div>' +
+                '<div class="strategy-stat"><strong>训练回合:</strong> ' + episodeCount + '</div>' +
+                '<div class="strategy-stat"><strong>成功率:</strong> ' + (episodeCount > 0 ? Math.round(successCount / episodeCount * 100) : 0) + '%</div>' +
+                '';
+
+            modal.classList.add('show');
+        }
+
+        function closePolicyModal() {
+            document.getElementById('policyModal').classList.remove('show');
+        }
+
+        // 点击遮罩层也可关闭
+        document.getElementById('policyModal').addEventListener('click', function(e) {
+            if (e.target === this) closePolicyModal();
+        });
+
+        // 绘制回合奖励曲线
+        function drawRewardChart() {
+            const canvas = document.getElementById('rewardChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+            const W = rect.width;
+            const H = rect.height;
+            const padL = 50, padR = 15, padT = 20, padB = 30;
+            const chartW = W - padL - padR;
+            const chartH = H - padT - padB;
+
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, W, H);
+
+            // 坐标轴
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(padL, padT);
+            ctx.lineTo(padL, padT + chartH);
+            ctx.lineTo(padL + chartW, padT + chartH);
+            ctx.stroke();
+
+            // Y轴:零线
+            const zeroY = padT + chartH / 2;
+            ctx.strokeStyle = '#94a3b8';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(padL, zeroY);
+            ctx.lineTo(padL + chartW, zeroY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 标签
+            ctx.fillStyle = '#64748b';
+            ctx.font = '11px sans-serif';
+            ctx.textAlign = 'right';
+            const dataLen = episodeRewards.length;
+            if (dataLen === 0) {
+                ctx.fillStyle = '#94a3b8';
+                ctx.textAlign = 'center';
+                ctx.font = '13px sans-serif';
+                ctx.fillText('暂无数据 - 开始训练后显示曲线', W / 2, H / 2);
+                document.getElementById('chartStats').innerHTML = '';
+                return;
+            }
+
+            let maxR = Math.max(...episodeRewards, 10);
+            let minR = Math.min(...episodeRewards, -10);
+            if (maxR === minR) { maxR = maxR + 10; minR = minR - 10; }
+            const range = maxR - minR;
+
+            // Y轴刻度
+            ctx.textAlign = 'right';
+            ctx.font = '10px monospace';
+            ctx.fillStyle = '#64748b';
+            const yTicks = 5;
+            for (let i = 0; i <= yTicks; i++) {
+                const val = minR + (range * i / yTicks);
+                const yy = padT + chartH - (chartH * i / yTicks);
+                ctx.fillText(Math.round(val), padL - 5, yy + 3);
+                if (i > 0 && i < yTicks) {
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL + chartW, yy); ctx.stroke();
+                }
+            }
+            // Y轴标签
+            ctx.save();
+            ctx.translate(12, padT + chartH / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.textAlign = 'center';
+            ctx.font = '11px sans-serif';
+            ctx.fillText('回合奖励', 0, 0);
+            ctx.restore();
+
+            // X轴标签
+            ctx.textAlign = 'center';
+            ctx.font = '10px sans-serif';
+            ctx.fillStyle = '#64748b';
+            ctx.fillText('0', padL, padT + chartH + 15);
+            if (dataLen > 1) {
+                ctx.fillText(String(dataLen - 1), padL + chartW, padT + chartH + 15);
+            }
+            ctx.fillText('回合', padL + chartW / 2, padT + chartH + 25);
+
+            // 数据点坐标
+            const points = episodeRewards.map((r, i) => ({
+                x: padL + (dataLen > 1 ? (i / (dataLen - 1)) * chartW : chartW / 2),
+                y: padT + chartH - ((r - minR) / range) * chartH
+            }));
+
+            // 面积填充
+            const grad = ctx.createLinearGradient(0, padT, 0, padT + chartH);
+            grad.addColorStop(0, 'rgba(59,130,246,0.2)');
+            grad.addColorStop(0.5, 'rgba(59,130,246,0.02)');
+            grad.addColorStop(1, 'rgba(239,68,68,0.15)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, zeroY);
+            points.forEach(p => ctx.lineTo(p.x, p.y));
+            ctx.lineTo(points[points.length - 1].x, zeroY);
+            ctx.closePath();
+            ctx.fill();
+
+            // 折线
+            ctx.strokeStyle = '#3b82f6';
+            ctx.lineWidth = 1.5;
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            points.forEach((p, i) => { i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); });
+            ctx.stroke();
+
+            // 移动平均线
+            if (dataLen >= 5) {
+                const maWindow = Math.min(20, Math.floor(dataLen / 3));
+                const maPoints = [];
+                for (let i = 0; i < dataLen; i++) {
+                    const start = Math.max(0, i - maWindow + 1);
+                    const slice = episodeRewards.slice(start, i + 1);
+                    const avg = slice.reduce((a, b) => a + b, 0) / slice.length;
+                    maPoints.push({
+                        x: padL + (dataLen > 1 ? (i / (dataLen - 1)) * chartW : chartW / 2),
+                        y: padT + chartH - ((avg - minR) / range) * chartH
+                    });
+                }
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 3]);
+                ctx.beginPath();
+                maPoints.forEach((p, i) => { i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); });
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // 最新点高亮
+            const last = points[points.length - 1];
+            const lastColor = episodeRewards[dataLen - 1] >= 0 ? '#10b981' : '#ef4444';
+            ctx.fillStyle = lastColor;
+            ctx.beginPath();
+            ctx.arc(last.x, last.y, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 统计信息
+            const lastN = Math.min(20, dataLen);
+            const recent = episodeRewards.slice(-lastN);
+            const avg = recent.reduce((a, b) => a + b, 0) / recent.length;
+            const best = Math.max(...episodeRewards);
+            const lastVal = episodeRewards[dataLen - 1];
+            document.getElementById('chartStats').innerHTML =
+                '最新: <span style="color:' + (lastVal >= 0 ? '#10b981' : '#ef4444') + ';font-weight:700;">' + lastVal.toFixed(1) + '</span>' +
+                ' | 平均(近' + lastN + '回合): <span style="color:#f59e0b;font-weight:600;">' + avg.toFixed(1) + '</span>' +
+                ' | 最高: <span style="color:#10b981;font-weight:600;">' + best.toFixed(1) + '</span>' +
+                (dataLen >= 5 ? ' <span style="color:#f59e0b;">--- 移动平均</span>' : '');
+        }
+
+        function generateInsight() {
+            let msg = '';
+            if (successCount > episodeCount * 0.7 && episodeCount > 20) {
+                msg = '🧠 智能体已掌握最优路径!Q表收敛,高折扣因子让AI"远视",适当探索避免局部最优。';
+            } else if (episodeCount > 10) {
+                msg = '📈 趋势:Q值正向目标传递,目标附近状态价值升高。继续迭代可加速收敛。';
+            } else {
+                msg = '⚡ 诊断:早期迭代或参数限制收敛。γ过低会让AI短视,建议≥0.5。';
+            }
+            document.getElementById('diagnosisText').innerHTML = msg;
+        }
+
+        function addLog(msg, color = '#334155') {
+            const panel = document.getElementById('logPanel');
+            const div = document.createElement('div');
+            div.style.color = color;
+            div.style.marginBottom = '3px';
+            div.innerHTML = '[' + new Date().toLocaleTimeString().slice(0, 5) + '] ' + msg;
+            panel.appendChild(div);
+            panel.scrollTop = panel.scrollHeight;
+            while (panel.children.length > 50) panel.removeChild(panel.firstChild);
+        }
+
+        // 初始化
+        window.onload = function() {
+            drawGrid();
+            showPage('home');
+        };
+    </script>
+</body>
+</html>
